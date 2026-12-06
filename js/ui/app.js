@@ -5,7 +5,7 @@
   ui.paneles = ui.paneles || {};
 
   const S = (ui.S = { pj: null, hb: null, reg: null, r: null, pestana: 'ficha', enlaces: [], globales: [], temporizador: null });
-  const PESTANAS = [['ficha', 'Ficha'], ['progresion', 'Progresión'], ['combate', 'Combate'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['equipo', 'Equipo'], ['tienda', 'Tienda'], ['pericias', 'Pericias'], ['tecnicas', 'Técnicas'], ['conjuros', 'Poderes'], ['dotes', 'Dotes'], ['companeros', 'Compañeros'], ['historia', 'Historia'], ['consulta', 'Consulta'], ['homebrew', 'Homebrew']];
+  const PESTANAS = [['ficha', 'Ficha'], ['jugar', 'Jugar'], ['progresion', 'Progresión'], ['combate', 'Combate'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['equipo', 'Equipo'], ['tienda', 'Tienda'], ['pericias', 'Pericias'], ['tecnicas', 'Técnicas'], ['conjuros', 'Poderes'], ['dotes', 'Dotes'], ['companeros', 'Compañeros'], ['historia', 'Historia'], ['consulta', 'Consulta'], ['homebrew', 'Homebrew']];
   const $ = id => document.getElementById(id);
   /* La pestaña Dotes es una regla opcional: solo existe si el personaje la tiene encendida. */
   const visibles = () => PESTANAS.filter(([id]) => id !== 'dotes' || (S.pj && S.pj.dotes && S.pj.dotes.activo));

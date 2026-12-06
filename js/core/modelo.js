@@ -32,6 +32,7 @@
       historia: normalizarHistoria({}),
       companeros: normalizarCompaneros({}),
       imagenes: normalizarImagenes({}),
+      juego: normalizarJuego({}),
       armas: { dominio: {}, grupos: {}, estilos: {}, estiloExtra: {}, combos: {}, instancias: [], pares: { dos: { buena: '', mala: '' }, escudo: { arma: '', escudo: '' } } },
       notas: { general: '', historia: '', equipo: '' }
     };
@@ -169,6 +170,12 @@
   const imgChica = v => A.imagenSegura(v, IMG_CHICA);
   const normalizarImagenes = x => { x = x && typeof x === 'object' ? x : {}; return { retrato: A.imagenSegura(x.retrato, IMG_PJ), cuerpo: A.imagenSegura(x.cuerpo, IMG_PJ) }; };
   A.normalizarImagenes = normalizarImagenes;
+  /* Hoja de juego: efectos con duración en rondas (conjuros activos). Los PG y los conjuros lanzados viven en sus propios bloques. */
+  const normalizarJuego = x => {
+    x = x && typeof x === 'object' ? x : {};
+    return { efectos: (Array.isArray(x.efectos) ? x.efectos : []).slice(0, 30).map((e, i) => ({ id: String(e && e.id ? e.id : 'ef' + i).slice(0, 40), nombre: String(e && e.nombre || '').slice(0, 80), rondas: Math.max(0, Math.min(9999, Math.round(U.num(e && e.rondas)))) })).filter(e => e.nombre) };
+  };
+  A.normalizarJuego = normalizarJuego;
   /* Compañeros (solo informativos): séquito, mascotas, familiar y compañeros registrados con inventario propio (no suma a la carga del personaje). */
   const normalizarCompaneros = x => {
     x = x && typeof x === 'object' ? x : {};
@@ -281,6 +288,7 @@
     o.historia = normalizarHistoria(o.historia);
     o.companeros = normalizarCompaneros(o.companeros);
     o.imagenes = normalizarImagenes(o.imagenes);
+    o.juego = normalizarJuego(o.juego);
     o.pg = Object.assign({}, base.pg, o.pg);
     if (!['maximo', 'tirada'].includes(o.pg.modo)) o.pg.modo = 'maximo';
     o.pg.tiradas = Object.assign({}, o.pg.tiradas);

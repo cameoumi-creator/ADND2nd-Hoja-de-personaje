@@ -1016,5 +1016,28 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
   A.crearRegistro();
 }
 
+// Hoja de juego: duraciones, PG y descanso
+{
+  const J = A.reglas.juego;
+  igual('duración: 1 ronda/nivel (nv 5)', J.rondas('1 ronda/nivel', 5), 5);
+  igual('duración: 3 turnos + 1 turno/nivel -> 30', J.rondas('3 turnos + 1 turno/nivel', 5), 30);
+  igual('duración: 1 hora', J.rondas('1 hora', 1), 60);
+  igual('duración: 5 rounds/nivel (nv 5)', J.rondas('5 rounds/nivel', 5), 25);
+  igual('duración: instantánea = 0', J.rondas('Instantánea', 9), 0);
+  const p = A.nuevoPersonaje(); p.pg.actual = 5;
+  J.cambiarPg(p, 10, -20); igual('PG no baja de -10', p.pg.actual, -10);
+  J.fijarPg(p, 10, 99); igual('PG no pasa del máximo', p.pg.actual, 10);
+  p.pg.actual = null; J.cambiarPg(p, 10, -3); igual('PG null cuenta como máximo', p.pg.actual, 7);
+  J.agregarEfecto(p, 'Escudo', 2); J.agregarEfecto(p, 'Luz', 1);
+  igual('pasar ronda: termina Luz', J.pasarRonda(p), ['Luz']);
+  igual('rondas restantes', p.juego.efectos.map(e => e.rondas), [1, 0]);
+  p.conjuros.mago.memorizados = [{ id: 'cj-borrar', inv: false, usado: true }]; p.conjuros.mago.gastados = 3;
+  J.descansar(p, 10, true);
+  igual('descanso: +1 PG', p.pg.actual, 8); igual('descanso: recupera conjuros', [p.conjuros.mago.memorizados[0].usado, p.conjuros.mago.gastados], [false, 0]); igual('descanso: quita efectos', p.juego.efectos.length, 0);
+  p.pg.actual = 10; J.descansar(p, 10, true); igual('descanso: no pasa del máximo', p.pg.actual, 10);
+  p.pg.actual = -3; J.descansar(p, 10, false); igual('espacios sin PG', p.pg.actual, -3);
+  const q = A.normalizarPersonaje(JSON.parse(JSON.stringify(p))); igual('normaliza juego', Array.isArray(q.juego.efectos), true);
+}
+
 console.log(`${ok} correctas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);

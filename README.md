@@ -192,6 +192,15 @@ Ficha con columnas equilibradas, Equipo con el resumen de riqueza en una línea 
 - **Hoja de conjuros**: una página por clase lanzadora (Mago, Bardo, Hechicero, Brujo, Sacerdote, Druida…), con una tabla por nivel de conjuro: nombre, casilla **Mem.** (cuántas veces lo tienes memorizado) y casilla **Mat.** (componentes materiales), más renglones en blanco. Mago, Bardo, Hechicero y Brujo listan su libro o conocidos; Sacerdote y Druida listan todos los conjuros de sus esferas.
 - **Movimiento** (pestaña Combate y hojas): base de la raza (12 humano/elfo/semielfo…, 6 enano/gnomo/mediano; una raza homebrew puede fijar el suyo), o el de la clase si es mayor (Bárbaro 18), más bonos (objetivo "Movimiento" en Bonos manuales). La carga lo reduce: Cargado a la mitad, Sobrecargado a un tercio.
 
+### Pestaña Jugar (hoja de juego)
+Hoja informativa para la mesa, pensada primero para el celular (una columna, botones grandes, secciones plegables). No tira dados.
+- **PG:** barra, −5/−1/+1/+5 y caja numérica; se guardan en el personaje. Aviso de inconsciente (menos de 0) y muerto (−10).
+- **Descanso:** "Descansar una noche" = +1 PG (sin pasar del máximo) y recupera todos los espacios de conjuro; "Solo recuperar espacios" no toca los PG. Los puntos de pacto del brujo no se recuperan.
+- **Conjuros:** lista de lo memorizado por nivel con Lanzar/Recuperar y cuántos quedan; puntos de conjuro (mago/clases en modo puntos, hechicero), puntos de pacto y PSP con −1/+1.
+- **Duración:** el ⏱ de cada conjuro crea un efecto con las rondas que marca su duración (1 turno = 10 rondas, "/nivel" usa el nivel de la clase); "Pasar una ronda/turno" los baja y avisa cuando terminan. También se agregan a mano.
+- **Salvaciones, THAC0, CA y movimiento**, habilidades de bribón y pericias sin arma.
+- Datos nuevos: `pj.juego.efectos` (se normaliza al cargar); lógica en `js/core/juego.js`.
+
 ### PG en multiclase y dual, esferas, compañeros y armadura
 - **Multiclase:** cada dado y el bono de CON se reparten entre las clases, cada dado por separado (también en el nivel 1). El bono de CON es el mejor de las clases (luchador +3/+4). Opción por personaje: redondeo hacia arriba (regla de la mesa, por defecto) o hacia abajo (PHB, mínimo 1 por dado); los PG fijos tras el nivel de nombre pueden repartirse o no.
 - **Dual (también encadenado):** la primera clase da todos sus PG; cada clase siguiente solo da PG por los niveles que superan el nivel más alto de las anteriores.
