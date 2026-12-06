@@ -663,3 +663,6 @@ dialog.imp::backdrop { background: rgba(0, 0, 0, .55); }
 .jugar .cj-mem > .crece { flex: 1 1 0; min-width: 0; }
 .jugar .cj-mem > .btn { flex: 0 0 auto; white-space: nowrap; }
 .jg-efecto .peligro { margin-left: auto; }
+.jg-rejilla.cuatro { grid-template-columns: repeat(4, 1fr); } .jg-arma { display: grid; gap: .4rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--linea); }
+.jg-arma .jg-dato .cifra { font-size: 1.3rem; text-align: center; }
+.jg-arma .jg-dato span { font-size: .75rem; text-align: center; white-space: nowrap; }

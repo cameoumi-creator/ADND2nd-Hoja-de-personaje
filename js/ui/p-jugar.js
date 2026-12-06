@@ -3,7 +3,7 @@
 (function (A) {
   'use strict';
   const ui = A.ui, U = A.util, h = ui.h, CJ = () => A.reglas.conjuros, J = () => A.reglas.juego, PS = () => A.reglas.psionica;
-  const abiertos = new Set(['pv', 'salv', 'conj', 'efectos']);   // secciones abiertas (se recuerdan mientras dure la sesión)
+  const abiertos = new Set(['pv', 'salv', 'armas', 'conj', 'efectos']);   // secciones abiertas (se recuerdan mientras dure la sesión)
   const detallesAbiertos = new Set();
 
   function hacer(S, fn) { let msg = null; S.cambiar(pj => { msg = fn(pj); }, { estructura: true }); if (msg) S.aviso(msg, true); }
@@ -143,5 +143,20 @@
       per.length ? h('div', { class: 'jg-lista-dato' }, per.map(x => h('div', { class: 'jg-par' }, h('span', { text: x.p.nombre }), h('strong', { text: x.objetivo === null ? '—' : x.objetivo })))) : null);
   }
 
-  ui.paneles.jugar = S => h('div', { class: 'jugar' }, bloquePv(S), bloqueSalvaciones(S), bloqueConjuros(S), bloqueEfectos(S), bloqueHabilidades(S));
+  /* ------------------------------------------------------------------ armas (solo datos, sin tirar) */
+  function bloqueArmas(S) {
+    const lista = S.r.armas ? S.r.armas.instancias : [];
+    if (!lista.length) return null;
+    const estilo = x => { const o = x.opciones.find(q => q[0] === x.estilo); return o && o[1] !== 'Ninguno' ? o[1] : ''; };
+    const dato = (t, v) => h('div', { class: 'jg-dato' }, h('strong', { class: 'cifra', text: v }), h('span', { text: t }));
+    return seccion('armas', 'Armas', `${lista.length} arma(s)`,
+      lista.map(x => {
+        const nombre = (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?');
+        return h('article', { class: 'jg-arma' }, h('strong', { text: nombre }), estilo(x) ? h('span', { class: 'meta', text: ' · ' + estilo(x) }) : null,
+          h('div', { class: 'jg-rejilla cuatro' }, dato('GAC0', x.gac0), dato('Daño P/M', x.dano.p), dato('Daño G', x.dano.g), dato('RT', x.rt)),
+          h('div', { class: 'meta', text: `Crítico ${x.critico}` }));
+      }));
+  }
+
+  ui.paneles.jugar = S => h('div', { class: 'jugar' }, bloquePv(S), bloqueSalvaciones(S), bloqueArmas(S), bloqueConjuros(S), bloqueEfectos(S), bloqueHabilidades(S));
 })(window.ADND);
