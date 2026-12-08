@@ -1039,5 +1039,87 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
   const q = A.normalizarPersonaje(JSON.parse(JSON.stringify(p))); igual('normaliza juego', Array.isArray(q.juego.efectos), true);
 }
 
+// ---- Armas: penalización con dos armas por mano, reducciones, dos manos, críticos y escudo como arma
+{
+  const AR = A.reglas.armas, acc = AR.acc;
+  const arma = id => reg.arma(id);
+  igual('dos armas: ligera 2/4', [AR.penalMano(arma('navajas-daga'), false), AR.penalMano(arma('navajas-daga'), true)], [2, 4]);
+  igual('dos armas: sutiles medianas 4/4', [AR.penalMano(arma('espadas-rapier'), false), AR.penalMano(arma('espadas-rapier'), true)], [4, 4]);
+  igual('dos armas: medianas pesadas 4/6', [AR.penalMano(arma('espadas-larga'), false), AR.penalMano(arma('espadas-larga'), true)], [4, 6]);
+  igual('reparto: primero iguala, luego la buena', [AR.repartirReduccion(4, 6, 4), AR.repartirReduccion(2, 4, 6), AR.repartirReduccion(2, 4, 4)], [{ pa: 2, pb: 4 }, { pa: 0, pb: 0 }, { pa: 0, pb: 2 }]);
+  const mk = (clase, xp, ids, f) => {
+    const pj = A.nuevoPersonaje(); pj.clases[0].clase = clase; pj.clases[0].xp = xp; pj.caracteristicas.DES = '10'; pj.caracteristicas.FUE = '16';
+    ids.forEach(id => acc.anadirInstancia(pj, reg, id));
+    pj.armas.pares.dos.buena = pj.armas.instancias[0].id; pj.armas.pares.dos.mala = pj.armas.instancias[1].id;
+    if (f) f(pj);
+    return pj;
+  };
+  const dos = pj => { const d = A.reglas.resumen(pj, reg).armas.dos; return d && [d.baseA, d.baseB, d.pa, d.pb]; };
+  igual('ladrón con dos ligeras: 0/2', dos(mk('ladron', 1250, ['navajas-daga', 'navajas-daga'])), [2, 4, 0, 2]);
+  igual('ranger con larga y corta: 0/2', dos(mk('explorador', 2250, ['espadas-larga', 'navajas-daga'])), [4, 4, 0, 2]);
+  igual('monje con dos ligeras: solo la ambidestría', dos(mk('monje', 1000, ['navajas-daga', 'navajas-daga'])), [2, 4, 2, 2]);
+  igual('guerrero con dos largas sin nada: 4/6', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'])), [4, 6, 4, 6]);
+  igual('guerrero con ambidestría comprada: 4/4', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.pericias.ambidestria.comprada = true; })), [4, 6, 4, 4]);
+  igual('guerrero con ambidestría y una casilla: 2/4', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.pericias.ambidestria.comprada = true; pj.armas.estilos.two = 1; })), [4, 6, 2, 4]);
+  igual('DES 17 (ajuste +2) quita 2 de penalización', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.caracteristicas.DES = '17'; })), [4, 6, 4, 4]);
+  igual('DES 16 (ajuste +1) quita 1', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.caracteristicas.DES = '16'; })), [4, 6, 4, 5]);
+  igual('tabla de DES: reacción, proyectil y defensa', ['1', '6', '15', '16', '19', '25'].map(d => { const f = A.reglas.resumen(Object.assign(A.nuevoPersonaje(), { caracteristicas: Object.assign(A.nuevoPersonaje().caracteristicas, { DES: d }) }), reg).car.DES.fila; return [f['Reacción'], f['Proyectil'], f['Defensa']].join('/'); }), ['-6/-6/5', '0/0/1', '0/0/-1', '1/1/-2', '3/3/-4', '5/5/-6']);
+  igual('bono del DM quita penalización', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.armas.bonoDM = 2; })), [4, 6, 4, 4]);
+  igual('dos sutiles medianas: 4/4', dos(mk('guerrero', 2000, ['espadas-rapier', 'espadas-rapier'])), [4, 4, 4, 4]);
+  igual('el bono del DM se normaliza', A.normalizarPersonaje(Object.assign(A.nuevoPersonaje(), { armas: { bonoDM: 99 } })).armas.bonoDM, 20);
+  const tres = mk('ladron', 9000, ['navajas-daga', 'navajas-daga'], pj => { pj.armas.estilos.two = 2; });
+  const d3 = A.reglas.resumen(tres, reg).armas.dos;
+  igual('golpe doble con 0/0 y 3 casillas (2 + la gratis del ladrón); rondas independientes hasta la 4.ª', [d3.pa, d3.pb, d3.golpeDoble, d3.rondasIndep], [0, 0, true, false]);
+
+  // las armas del par cuentan con el estilo Dos armas sin elegirlo en cada una; los niveles gratis bajan la penalización
+  const pen = pj => A.reglas.resumen(pj, reg).armas.instancias.map(x => [x.estilo, x.penalDos]);
+  igual('el par aplica la penalización sin elegir estilo', pen(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'])), [['two', 4], ['two', 6]]);
+  igual('niveles gratis (externos) bajan la penalización', pen(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { acc.estiloExtra(pj, 'two', 2); })), [['two', 2], ['two', 4]]);
+  igual('lo gratis de la clase se muestra aparte del manual', (() => { const e = A.reglas.resumen(mk('ladron', 1250, ['navajas-daga', 'navajas-daga']), reg).armas.estilos.find(x => x.id === 'two'); return [e.extra, e.claseGratis, e.total]; })(), [0, 1, 1]);
+
+  // "En mano": el modo fija el estilo y qué par cuenta
+  {
+    const pj = mk('guerrero', 2000, ['espadas-larga', 'navajas-daga']); const [x, y] = pj.armas.instancias.map(i => i.id);
+    const res = () => A.reglas.resumen(pj, reg).armas, est = () => res().instancias.map(i => i.estilo);
+    acc.enMano(pj, 'una', x); igual('en mano: una mano usa el estilo Una mano', [est(), res().dos], [['one', 'none'], null]);
+    acc.enMano(pj, 'dosmanos', x); igual('en mano: dos manos con una versátil', [est()[0], res().instancias[0].dosManos], ['twohand', true]);
+    acc.enMano(pj, 'dos', x, y); igual('en mano: dos armas', [est(), res().dos.pa + '/' + res().dos.pb], [['two', 'two'], '4/4']);
+    igual('en mano: manos del RT (buena 1, mala 1 sin bonos)', [res().enMano.rt, res().enMano.manos.r1], ['1/1', { buena: 1, mala: 1 }]);
+    acc.enMano(pj, 'una', x); igual('en mano: al volver a una mano ya no hay penalización', res().instancias.map(i => i.penalDos), [0, 0]);
+    acc.quitarInstancia(pj, x); igual('en mano: quitar el arma la saca de la mano', pj.armas.mano.arma, '');
+  }
+
+  // Empuñar a dos manos: la mitad extra de FUE (mínimo +1) no depende de las casillas del estilo
+  const dm = (id, fue, estilo) => {
+    const pj = A.nuevoPersonaje(); pj.caracteristicas.FUE = fue; pj.clases[0].xp = 2000; acc.anadirInstancia(pj, reg, id); if (estilo) pj.armas.instancias[0].estilo = estilo;
+    const x = A.reglas.resumen(pj, reg).armas.instancias[0]; return [x.partesDano.find(q => /FUE/.test(q.et)).v, x.dosManos];
+  };
+  igual('grande a dos manos sin casillas: FUE +1 (16) → +2', dm('espadas-claymore', '16'), [2, true]);
+  igual('grande a dos manos con FUE 18 (+2) → +3', dm('espadas-claymore', '18'), [3, true]);
+  igual('versátil a una mano: solo FUE', dm('espadas-larga', '18'), [2, false]);
+  igual('versátil a dos manos: FUE y la mitad', dm('espadas-larga', '18', 'twohand'), [3, true]);
+  igual('FUE sin bono, a dos manos: mínimo +1', dm('espadas-claymore', '10'), [1, true]);
+  igual('arma mediana no versátil no se empuña a dos manos', dm('espadas-rapier', '18', 'twohand'), [2, false]);
+
+  // Críticos: primer dado completo, los demás tirados
+  const pj1 = A.nuevoPersonaje(); pj1.caracteristicas.FUE = '16'; acc.anadirInstancia(pj1, reg, 'espadas-larga');
+  const c1 = A.reglas.resumen(pj1, reg).armas.instancias[0];
+  igual('crítico x2 de la larga', c1.criticoDano.p.texto, '8 + 1d8 +1');
+  const pj2 = A.nuevoPersonaje(); pj2.caracteristicas.FUE = '10'; acc.anadirInstancia(pj2, reg, 'hachas-dos-manos');
+  const c2 = A.reglas.resumen(pj2, reg).armas.instancias[0];
+  igual('crítico de un hacha (x3): dos dados tirados', [c2.criticoDano.mult, c2.criticoDano.p.tirados], [3, '2d12']);
+
+  // Arma y escudo: se golpea igual que con dos armas; el escudo va en la mano mala
+  const esc = (idEsc, f) => {
+    const pj = A.nuevoPersonaje(); pj.clases[0].xp = 2000; acc.anadirInstancia(pj, reg, 'espadas-larga'); acc.anadirInstancia(pj, reg, idEsc);
+    pj.armas.pares.escudo.arma = pj.armas.instancias[0].id; pj.armas.pares.escudo.escudo = pj.armas.instancias[1].id; if (f) f(pj);
+    return A.reglas.resumen(pj, reg).armas.instancias.map(x => x.penalDos);
+  };
+  igual('larga y escudo medio: 4/6', esc('escudos-escudo-medio'), [4, 6]);
+  igual('larga y rodela: 4/4', esc('escudos-rodela'), [4, 4]);
+  igual('escudo: las casillas del estilo no quitan penalización', esc('escudos-escudo-medio', pj => { pj.armas.estilos.shield = 2; }), [4, 6]);
+  igual('escudo: la ambidestría sí', esc('escudos-escudo-medio', pj => { pj.pericias.ambidestria.comprada = true; }), [4, 4]);
+}
+
 console.log(`${ok} correctas, ${mal} fallidas`);
 process.exit(mal ? 1 : 0);

@@ -33,7 +33,7 @@
       companeros: normalizarCompaneros({}),
       imagenes: normalizarImagenes({}),
       juego: normalizarJuego({}),
-      armas: { dominio: {}, grupos: {}, estilos: {}, estiloExtra: {}, combos: {}, instancias: [], pares: { dos: { buena: '', mala: '' }, escudo: { arma: '', escudo: '' } } },
+      armas: { dominio: {}, grupos: {}, estilos: {}, estiloExtra: {}, combos: {}, bonoDM: 0, mano: { modo: '', arma: '' }, instancias: [], pares: { dos: { buena: '', mala: '' }, escudo: { arma: '', escudo: '' } } },
       notas: { general: '', historia: '', equipo: '' }
     };
   };
@@ -41,7 +41,7 @@
   const entero = (v, min, max) => U.clamp(Math.round(U.num(v)), min, max);
   function normalizarArmas(a, base) {
     a = a && typeof a === 'object' ? a : {};
-    const o = { dominio: {}, grupos: {}, estilos: {}, estiloExtra: {}, combos: {}, instancias: [], pares: JSON.parse(JSON.stringify(base.pares)) };
+    const o = { dominio: {}, grupos: {}, estilos: {}, estiloExtra: {}, combos: {}, bonoDM: entero(a.bonoDM, 0, 20), instancias: [], pares: JSON.parse(JSON.stringify(base.pares)) };
     Object.entries(a.dominio || {}).forEach(([id, d]) => { if (id) o.dominio[id] = { pagada: entero(d && d.pagada, 0, 5), regalada: entero(d && d.regalada, 0, 5), origen: String((d && d.origen) || '') }; });
     Object.entries(a.grupos || {}).forEach(([g, d]) => { if (g) o.grupos[g] = { comp: !!(d && d.comp), spec: entero(d && d.spec, 0, 2) }; });
     Object.entries(a.estilos || {}).forEach(([k, v]) => { const n = entero(v, 0, 5); if (n) o.estilos[k] = n; });
@@ -53,6 +53,7 @@
       ajusteGac0: entero(i.ajusteGac0, -20, 20), ajusteDano: entero(i.ajusteDano, -20, 20),
       sutileza: i.sutileza === 'DES' ? 'DES' : 'FUE', estilo: String(i.estilo || 'none'), puntosTacticos: entero(i.puntosTacticos, 0, 4), notas: String(i.notas || '')
     }));
+    o.mano = { modo: ['una', 'dosmanos', 'dos', 'escudo', 'distancia'].includes(a.mano && a.mano.modo) ? a.mano.modo : '', arma: String((a.mano && a.mano.arma) || '') };
     const p = a.pares || {};
     o.pares.dos = { buena: String((p.dos && p.dos.buena) || ''), mala: String((p.dos && p.dos.mala) || '') };
     o.pares.escudo = { arma: String((p.escudo && p.escudo.arma) || ''), escudo: String((p.escudo && p.escudo.escudo) || '') };

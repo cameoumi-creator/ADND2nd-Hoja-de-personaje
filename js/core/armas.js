@@ -41,11 +41,14 @@
     const lv = luchadores.length ? Math.max(1, luchadores[0].nivel) : 0;
     const rt = { der: lv >= 7 ? 2 : 1, izq: lv >= 13 ? 2 : 1, origen: luchadores.length ? luchadores[0].x.clase.nombre : 'Sin progresión Luchador' };
     rt.etiqueta = `${rt.der}/${rt.izq}`;
-    return { mejor, nivelEsp, oportunidades, natural, tope, rt, kit: R.kit.regalos(items, gob) };
+    /* Lo que la clase da gratis para pelear con dos armas: casillas del estilo y casillas extra de ambidestría (cada una quita 2 puntos). */
+    const dosGratis = { estilo: 0, ambi: 0 };
+    clases.forEach(c => { const d = c.x.clase.dosArmas; if (d) { dosGratis.estilo = Math.max(dosGratis.estilo, clamp(num(d.estilo), 0, 5)); dosGratis.ambi = Math.max(dosGratis.ambi, clamp(num(d.ambi), 0, 5)); } });
+    return { mejor, nivelEsp, oportunidades, natural, tope, rt, dosGratis, kit: R.kit.regalos(items, gob) };
   };
   const maxEstilo = k => (B().estilos[k] && B().estilos[k].max) || 4;
-  /* Nivel efectivo de un estilo: lo pagado más los niveles gratis que da un modificador externo (nunca pasa del máximo). */
-  const lvE = (pj, k) => Math.min(maxEstilo(k), (pj.armas.estilos[k] || 0) + ((pj.armas.estiloExtra || {})[k] || 0));
+  /* Nivel efectivo de un estilo: lo pagado más los niveles gratis que da un modificador externo o la clase (nunca pasa del máximo). */
+  const lvE = (pj, k, ctx) => Math.min(maxEstilo(k), (pj.armas.estilos[k] || 0) + ((pj.armas.estiloExtra || {})[k] || 0) + (ctx && ctx.dosGratis && k === 'two' ? ctx.dosGratis.estilo : 0));
 
   /* ---------------------------------------------------------------- dominio y costos */
   const esArte = id => String(id).startsWith('am:');   // el ataque desarmado de un arte marcial: la competencia ya la paga el arte
@@ -86,8 +89,8 @@
     });
     return e;
   };
-  const efectoCombinado = (pj, k) => {
-    const e = efectoEstilo(k, lvE(pj, k));
+  const efectoCombinado = (pj, k, ctx) => {
+    const e = efectoEstilo(k, lvE(pj, k, ctx));
     Object.entries(pj.armas.combos).forEach(([clave, lv]) => {
       const par = clave.split('|');
       if (!lv || !par.includes(k)) return;
@@ -121,6 +124,17 @@
     const n = p.plano + plano;
     return p.dado + (n > 0 ? '+' + n : n < 0 ? String(n) : '');
   };
+  /* Crítico: el primer dado de daño sale completo (al máximo), los demás se tiran, y se suman los bonos. x2 = 1 dado tirado, x3 = 2, x4 = 3. */
+  const danoCritico = (critTxt, dm, dg, plano, pasos, extra) => {
+    const m = String(critTxt || '').match(/x\s*(\d)/i), mult = m ? +m[1] : 0;
+    const uno = expr => {
+      const p = partirDano(subirDado(expr, pasos));
+      if (!p || !mult || mult < 2) return null;
+      const dd = p.dado.match(/(\d+)d(\d+)/i), n = +dd[1], c = +dd[2], bono = p.plano + plano;
+      return { maximo: n * c + bono, tirados: `${(mult - 1) * n}d${c}`, texto: `${n * c} + ${(mult - 1) * n}d${c}` + (bono > 0 ? ' +' + bono : bono < 0 ? ' ' + bono : '') + (extra || '') };
+    };
+    return mult ? { mult, p: uno(dm), g: uno(dg) } : null;
+  };
   /* RT como pasos: 0/0, 1/0, 1/1, 2/1, 2/2 ... */
   const aPasos = etiqueta => {
     const m = String(etiqueta || '1/1').match(/(\d+)\s*[\/\-]\s*(\d+)/);
@@ -134,20 +148,39 @@
   /* ------------------------------------------------------------------ dos armas */
   const tamano = d => String((d && d.tam) || '').trim().toUpperCase();
   const apta2 = d => ['L', 'M'].includes(tamano(d));
-  const reducirDual = (pa, pb, nivelEstilo, reaccion, ambidestro) => {
-    const react = Math.max(0, -num(reaccion)), amb = ambidestro ? 2 : 0;
-    const punto = () => { if (pb > pa && pb > 0) pb--; else if (pa > 0) pa--; else if (pb > 0) pb--; };
-    const paquete = () => { if (pb > pa && pb > 0) pb = Math.max(0, pb - 2); else if (pa > 0) pa = Math.max(0, pa - 2); else if (pb > 0) pb = Math.max(0, pb - 2); };
-    for (let i = 0; i < react; i++) punto();
-    if (amb) paquete();
-    for (let i = 0; i < nivelEstilo; i++) paquete();
-    return { pa, pb, reduccion: react + amb + 2 * nivelEstilo, react, amb };
+  const sutilD = d => /sutil/i.test((d && d.esp) || '');
+  const medianaD = d => tamano(d) === 'M';
+  /* Lo que penaliza el arma según la mano que la empuña. Mano buena: 2 (+2 si es mediana). Mano mala: 4 (+2 si es mediana y no sutil;
+     una sutil cuenta como ligera). Con dos ligeras: 2/4. Con dos sutiles: 4/4. Con dos medianas pesadas: 4/6. */
+  A_.penalMano = (d, mala) => (mala ? 4 + (medianaD(d) && !sutilD(d) ? 2 : 0) : 2 + (medianaD(d) ? 2 : 0));
+  /* Reparte el total de reducción: primero baja la mano mala hasta igualar a la buena, luego la buena hasta 0, y al final lo que quede a la mala. */
+  A_.repartirReduccion = (pa, pb, total) => {
+    let r = Math.max(0, Math.round(num(total)));
+    const d = Math.min(r, Math.max(0, pb - pa)); pb -= d; r -= d;
+    const a = Math.min(r, pa); pa -= a; r -= a;
+    const b = Math.min(r, pb); pb -= b;
+    return { pa, pb };
   };
-  const penalizacionBase = (da, db) => {
-    if (!apta2(da) || !apta2(db)) return null;
-    const la = tamano(da) === 'L', lb = tamano(db) === 'L';
-    return la && lb ? [2, 4] : la !== lb ? [4, 4] : [4, 6];
+  const penalizacionBase = (da, db) => (!apta2(da) || !apta2(db) ? null : [A_.penalMano(da, false), A_.penalMano(db, true)]);
+  /* Escudo como arma: el escudo va en la mano mala. Pequeño y rodela cuentan como ligeros; medio y corporal como medianos. */
+  const penalizacionEscudo = (arma, esc) => {
+    if (!arma || !esc || !apta2(arma)) return null;
+    const e = { esp: '', tam: tamano(esc) === 'P' ? 'L' : 'M' };
+    return [A_.penalMano(arma, false), A_.penalMano(e, true)];
   };
+  /* Partes de la reducción de penalización. Las casillas del estilo dos armas quitan 2 cada una; la ambidestría 2; la reacción de DES su valor. */
+  const partesReduccion = (pj, ctx, reaccion, amb, conEstilo) => {
+    const react = Math.max(0, num(reaccion)), nivel = lvE(pj, 'two', ctx), bono = clamp(num(pj.armas.bonoDM), 0, 20);
+    const partes = [
+      { et: amb.gratis ? `Ambidestría (gratis de ${amb.origen})` : 'Ambidestría', v: amb.activa ? 2 : 0 },
+      { et: 'Ambidestría extra de la clase', v: 2 * ctx.dosGratis.ambi },
+      { et: 'Ajuste de reacción de DES', v: react },
+      { et: `Estilo dos armas (${nivel} casilla${nivel === 1 ? '' : 's'})`, v: conEstilo ? 2 * nivel : 0 },
+      { et: 'Bono del DM', v: bono }
+    ].filter(p => p.v);
+    return { partes, total: partes.reduce((t, p) => t + p.v, 0), react, nivel, bono };
+  };
+  const manosRt = etiqueta => { const m = String(etiqueta || '1/1').match(/(\d+)\s*[\/\-]\s*(\d+)/), a = m ? +m[1] : 1, b = m ? +m[2] : 1; return { r1: { buena: a, mala: b }, r2: { buena: b, mala: a } }; };
 
   /* ------------------------------------------------------------------ cálculo completo */
   A_.resumen = function (pj, reg, ent) {
@@ -155,9 +188,9 @@
     const ctx = A_.contexto(pj, items, gob);
     const costos = A_.costos(pj, reg, ctx);
     const ESP = B().especializacion;
-    const reaccion = car.DES.fila ? num(car.DES.fila['Reacción']) : 0;
     const golpeFue = car.FUE.fila ? num(car.FUE.fila['Golpe']) : 0, danoFue = car.FUE.fila ? num(car.FUE.fila['Daño']) : 0;
     const proyDes = car.DES.fila ? num(car.DES.fila['Proyectil']) : 0, defDes = car.DES.fila ? num(car.DES.fila['Defensa']) : 0;
+    const reaccion = Math.max(0, car.DES.fila ? num(car.DES.fila['Reacción']) : 0);   // ajuste de reacción de DES (bono positivo): reduce la penalización de dos armas
     const gac0Fue = thaco.valor - golpeFue, gac0Des = thaco.valor - proyDes;
     const capacidad = Math.max(0, pericias.totalPA - pericias.comprometidoPA - pj.pericias.armas.length);
 
@@ -189,34 +222,59 @@
     });
 
     const estilos = B().ordenEstilos.map(k => {
-      const def = B().estilos[k], lvP = pj.armas.estilos[k] || 0, ext = (pj.armas.estiloExtra || {})[k] || 0, lv = lvE(pj, k);
-      return { id: k, nombre: def.nombre, nivel: lvP, extra: ext, total: lv, pagado: lvP, max: maxEstilo(k), tope: ctx.tope(k), natural: ctx.natural(k), niveles: def.niveles.map(n => n.desc), efecto: efectoEstilo(k, lv) };
+      const def = B().estilos[k], lvP = pj.armas.estilos[k] || 0, ext = (pj.armas.estiloExtra || {})[k] || 0, claseGratis = k === 'two' ? ctx.dosGratis.estilo : 0, lv = lvE(pj, k, ctx);
+      return { id: k, nombre: def.nombre, nivel: lvP, extra: ext, claseGratis, total: lv, pagado: lvP, max: maxEstilo(k), tope: ctx.tope(k), natural: ctx.natural(k), niveles: def.niveles.map(n => n.desc), efecto: efectoEstilo(k, lv) };
     });
     const combos = [];
     B().ordenEstilos.forEach((a, i) => B().ordenEstilos.slice(i + 1).forEach(b => {
       const clave = claveCombo(a, b), nivel = pj.armas.combos[clave] || 0, nat = ctx.natural(a) && ctx.natural(b);
-      combos.push({ clave, a, b, nombre: `${B().estilos[a].nombre} ↔ ${B().estilos[b].nombre}`, nivel, natural: nat, tope: Math.min(lvE(pj, a), lvE(pj, b)) });
+      combos.push({ clave, a, b, nombre: `${B().estilos[a].nombre} ↔ ${B().estilos[b].nombre}`, nivel, natural: nat, tope: Math.min(lvE(pj, a, ctx), lvE(pj, b, ctx)) });
     }));
 
     /* instancias */
     const porId = id => pj.armas.instancias.find(i => i.id === id) || null;
     const datosDe = i => reg.arma(i.base);
-    const buena = porId(pj.armas.pares.dos.buena), mala = porId(pj.armas.pares.dos.mala);
+    /* "En mano": el modo decide qué estilo aplica solo (una mano, dos manos, distancia) y si cuentan las dos armas o el escudo. Sin modo (personajes viejos) vale lo de antes. */
+    const mano = pj.armas.mano || { modo: '', arma: '' }, modo0 = mano.modo, principal = porId(mano.arma);
+    const usaDos = modo0 === '' || modo0 === 'dos', usaEsc = modo0 === '' || modo0 === 'escudo';
+    const buena = usaDos ? porId(pj.armas.pares.dos.buena) : null, mala = usaDos ? porId(pj.armas.pares.dos.mala) : null;
     let dos = null;
+    const amb = pericias.ambidestria;
     if (buena && mala && buena !== mala) {
       const base = penalizacionBase(datosDe(buena), datosDe(mala));
-      if (base) { const r = reducirDual(base[0], base[1], lvE(pj, 'two'), reaccion, pericias.ambidestria.activa); dos = Object.assign({ buena, mala, baseA: base[0], baseB: base[1] }, r); }
+      if (base) {
+        const red = partesReduccion(pj, ctx, reaccion, amb, true), r = A_.repartirReduccion(base[0], base[1], red.total), nivel = red.nivel;
+        dos = { buena, mala, baseA: base[0], baseB: base[1], pa: r.pa, pb: r.pb, reduccion: red.total, partes: red.partes, react: red.react, amb: amb.activa ? 2 : 0, bonoDM: red.bono, nivel,
+          golpeDoble: nivel >= 3 && r.pa === 0 && r.pb === 0, rondasIndep: nivel >= 4 };
+      }
     }
-    const penal = i => (dos && i.estilo === 'two' ? (dos.buena === i ? dos.pa : dos.mala === i ? dos.pb : 0) : 0);
+    /* Arma y escudo: se golpea igual que con dos armas (escudo en la mano mala), pero las casillas del estilo arma-escudo compran bloqueos, no quitan penalización. */
+    const parEsc = pj.armas.pares.escudo, escI = usaEsc ? porId(parEsc.escudo) : null, armaEscI = usaEsc ? porId(parEsc.arma) : null;
+    let penEsc = null;
+    if (escI && armaEscI && escI !== armaEscI && datosDe(escI) && datosDe(escI).escudo) {
+      const base = penalizacionEscudo(datosDe(armaEscI), datosDe(escI));
+      if (base) { const red = partesReduccion(pj, ctx, reaccion, amb, false), r = A_.repartirReduccion(base[0], base[1], red.total); penEsc = { buena: armaEscI, escudo: escI, baseA: base[0], baseB: base[1], pa: r.pa, pb: r.pb, reduccion: red.total, partes: red.partes }; }
+    }
+    const enDos = i => !!dos && (dos.buena === i || dos.mala === i);   // las dos armas del par cuentan con el estilo Dos armas sin tener que elegirlo en cada una
+    const penal = i => (enDos(i) ? (dos.buena === i ? dos.pa : dos.pb) : penEsc ? (penEsc.buena === i ? penEsc.pa : penEsc.escudo === i ? penEsc.pb : 0) : 0);
 
     const instancias = pj.armas.instancias.map(i => {
       const a = datosDe(i), sp = a ? efectivaDe(pj, reg, a.id, ctx) : 0, est = a ? estado(a.id) : 'No profesional';
       const modos = !a ? ['Cuerpo'] : a.tipo === 'distancia' ? (/arroj/i.test(a.esp) ? ['Distancia', 'Cuerpo'] : ['Distancia']) : (/arroj/i.test(a.esp) ? ['Cuerpo', 'Arrojada'] : ['Cuerpo']);
       const modo = modos.includes(i.modo) ? i.modo : modos[0];
       const opciones = [['none', 'Ninguno']];
-      B().ordenEstilos.forEach(k => { if (k === 'shield') return; if (k === 'ranged' && modo === 'Cuerpo') return; if (k === 'twohand' && tamano(a) === 'P') return; opciones.push([k, B().estilos[k].nombre]); });
-      const estilo = opciones.some(o => o[0] === i.estilo) ? i.estilo : 'none';
-      const eff = estilo === 'none' ? VACIO() : efectoCombinado(pj, estilo);
+      /* Un arma grande solo se empuña a dos manos; una versátil puede ir a una o a dos; las demás, a una. */
+      const puedeDos = !!a && modo !== 'Distancia' && (tamano(a) === 'G' || /vers/i.test(a.esp || ''));
+      B().ordenEstilos.forEach(k => { if (k === 'shield') return; if (k === 'ranged' && modo === 'Cuerpo') return; if (k === 'twohand' && !puedeDos) return; opciones.push([k, B().estilos[k].nombre]); });
+      let estilo = opciones.some(o => o[0] === i.estilo) ? i.estilo : 'none';
+      if (enDos(i)) estilo = 'two';
+      else if (principal === i && modo0 === 'una') estilo = 'one';
+      else if (principal === i && modo0 === 'dosmanos' && puedeDos) estilo = 'twohand';
+      else if (principal === i && modo0 === 'distancia' && modo === 'Distancia') estilo = 'ranged';
+      const grande = puedeDos && tamano(a) === 'G';
+      if (grande && estilo === 'none') estilo = 'twohand';
+      const dosManos = puedeDos && estilo === 'twohand';
+      const eff = estilo === 'none' ? VACIO() : efectoCombinado(pj, estilo, ctx);
       const sutilPermitida = !!a && /sutil/i.test(a.esp);
       const conDes = sutilPermitida && i.sutileza === 'DES' && modo === 'Cuerpo';
       const baseGac0 = modo === 'Cuerpo' && !conDes ? gac0Fue : gac0Des;
@@ -235,7 +293,9 @@
 
       let atrib = 0, etAtrib = '';
       if (modo !== 'Distancia') {
-        if (conDes) { atrib = -defDes; etAtrib = 'DES (sutileza)'; } else { atrib = estilo === 'twohand' ? Math.round(danoFue * 1.5) : danoFue; etAtrib = estilo === 'twohand' ? 'FUE ×1,5' : 'FUE'; }
+        if (conDes) { atrib = -defDes; etAtrib = 'DES (sutileza)'; }
+        else if (dosManos) { atrib = danoFue + Math.max(1, Math.floor(danoFue / 2)); etAtrib = 'FUE + la mitad (a dos manos, mín. +1)'; }   // ventaja básica de empuñar a dos manos: no depende de las casillas del estilo
+        else { atrib = danoFue; etAtrib = 'FUE'; }
       }
       const espDano = modo === 'Cuerpo' ? (sp >= 2 ? 3 : sp >= 1 ? 2 : 0) : 0;
       const pasosDado = (sp >= 4 ? 1 : 0) + i.dadoMagico;
@@ -251,23 +311,27 @@
       const rtDelta = (sp >= 1 ? 1 : 0) + (sp >= 4 ? 1 : 0) + i.rtMagico + eff.rt + rtArte + rtTech + bk.rt;
       const partesRt = [{ et: `Base (${origenRt})`, v: aEtiqueta(pasosBase), base: true }, { et: 'Ataques extra del arte', v: rtArte }, { et: 'Bono RT del Techno', v: rtTech }, { et: 'Especialización', v: (sp >= 1 ? 1 : 0) + (sp >= 4 ? 1 : 0) }, { et: 'Mágico', v: i.rtMagico }, { et: 'Estilo', v: eff.rt }, ...bk.partes.filter(q => q.stat === 'rt').map(q => ({ et: q.et, v: q.v }))].filter(p => p.base || p.v);
       const critico = !a ? '—' : sp >= 3 ? (a.adv || a.crit || '—') : (a.crit || '—');
+      const criticoDano = a ? danoCritico(critico, a.dm, a.dg, plano, pasosDado, extraTec) : null;
 
       const escudo = null;
       return {
         inst: i, arma: a, faltante: !a, grupo: a ? a.grupo : '', estado: est, sp, nombreEsp: ESP[sp] || 'Competente', modos, modo, opciones, estilo, eff,
-        sutilPermitida, conDes, tacticos, tacGac0, gac0, partesGac0, dano, partesDano, rt: aEtiqueta(pasosBase + rtDelta), partesRt, critico, escudo, penalDos: pen
+        sutilPermitida, conDes, dosManos, grande, puedeDos, tacticos, tacGac0, gac0, partesGac0, dano, partesDano, rt: aEtiqueta(pasosBase + rtDelta), partesRt, critico, criticoDano, escudo, penalDos: pen
       };
     });
 
     /* Escudo equipado: es un arma más (hace daño y tiene su propio RT); el estilo arma-escudo solo aporta CA, salvaciones, bloqueos y maniobras. */
-    const par = pj.armas.pares.escudo, instEsc = porId(par.escudo), datosEsc = instEsc ? datosDe(instEsc) : null;
+    const par = pj.armas.pares.escudo, instEsc = usaEsc ? porId(par.escudo) : null, datosEsc = instEsc ? datosDe(instEsc) : null;
     let escudo = null;
     if (instEsc && datosEsc && datosEsc.escudo) {
-      const nivel = lvE(pj, 'shield'), eff = efectoCombinado(pj, 'shield'), otra = porId(par.arma);
+      const nivel = lvE(pj, 'shield'), eff = efectoCombinado(pj, 'shield', ctx), otra = porId(par.arma);
       const ap = aporteEscudo(eff, datosEsc);
       escudo = { inst: instEsc, arma: otra && otra !== instEsc ? otra : null, nivel, eff, ca: ap.ca, bloqueos: ap.bloq, salv: eff.salv, man: eff.man, notas: eff.notas, primerGolpe: nivel === 0, aplicada: A_.estiloCA(pj, reg).escudoAplicado, calculo: instancias.find(x => x.inst === instEsc) };
     }
-    return { ctx, costos, capacidad, libres: capacidad - costos.total, dominio, grupos, estilos, combos, instancias, dos, gac0Fue, gac0Des, rt: ctx.rt, escudo, elegiblesDos: pj.armas.instancias.filter(i => apta2(datosDe(i))), escudos: pj.armas.instancias.filter(i => { const a = datosDe(i); return a && a.escudo; }) };
+    const aEnMano = instancias.find(x => x.inst === (modo0 === 'dos' ? buena : modo0 === 'escudo' ? armaEscI : principal)) || null;
+    const baseRt = aEnMano ? aEnMano.rt : null;
+    const enMano = { modo: modo0, principal, buena: modo0 === 'dos' ? buena : modo0 === 'escudo' ? armaEscI : principal, mala: modo0 === 'dos' ? mala : modo0 === 'escudo' ? escI : null, rt: baseRt, manos: baseRt && (modo0 === 'dos' || modo0 === 'escudo') ? manosRt(baseRt) : null };
+    return { ctx, costos, capacidad, enMano, libres: capacidad - costos.total, dominio, grupos, estilos, combos, instancias, dos, escudoPen: penEsc, gac0Fue, gac0Des, rt: ctx.rt, escudo, elegiblesDos: pj.armas.instancias.filter(i => apta2(datosDe(i)) && !(datosDe(i) && datosDe(i).escudo)), escudos: pj.armas.instancias.filter(i => { const a = datosDe(i); return a && a.escudo; }) };
   };
 
   /* ---------------------------------------------------------- acciones (cambian pj) */
@@ -318,12 +382,12 @@
     if (nv > ctx.tope(k)) return 'Tu nivel aún no permite ese nivel de estilo (uno cada 3 niveles).';
     if (nv <= 0) delete pj.armas.estilos[k]; else pj.armas.estilos[k] = nv;
     // un combo no puede superar el nivel de sus estilos
-    Object.keys(pj.armas.combos).forEach(c => { const [x, y] = c.split('|'); const tope = Math.min(lvE(pj, x), lvE(pj, y)); if (pj.armas.combos[c] > tope) { if (tope) pj.armas.combos[c] = tope; else delete pj.armas.combos[c]; } });
+    Object.keys(pj.armas.combos).forEach(c => { const [x, y] = c.split('|'); const tope = Math.min(lvE(pj, x, ctx), lvE(pj, y, ctx)); if (pj.armas.combos[c] > tope) { if (tope) pj.armas.combos[c] = tope; else delete pj.armas.combos[c]; } });
     return null;
   });
   acc.combo = (pj, reg, ctx, cap, clave, n) => probar(pj, reg, ctx, cap, () => {
     const [a, b] = clave.split('|'), cur = pj.armas.combos[clave] || 0, nv = cur === n ? n - 1 : n;
-    const tope = Math.min(lvE(pj, a), lvE(pj, b));
+    const tope = Math.min(lvE(pj, a, ctx), lvE(pj, b, ctx));
     if (!ctx.natural(a) || !ctx.natural(b)) return 'Solo se combinan estilos a los que tu clase accede de forma natural.';
     if (nv > cur + 1 || nv > tope) return 'Primero sube los dos estilos.';
     if (nv <= 0) delete pj.armas.combos[clave]; else pj.armas.combos[clave] = nv;
@@ -339,6 +403,7 @@
     pj.armas.instancias = pj.armas.instancias.filter(i => i.id !== id);
     ['buena', 'mala'].forEach(k => { if (pj.armas.pares.dos[k] === id) pj.armas.pares.dos[k] = ''; });
     ['arma', 'escudo'].forEach(k => { if (pj.armas.pares.escudo[k] === id) pj.armas.pares.escudo[k] = ''; });
+    if (pj.armas.mano && pj.armas.mano.arma === id) pj.armas.mano.arma = '';
     return null;
   };
   /* CA que aportan los estilos de pelea. Solo cuenta la MEJOR de dos fuentes (no se suman): los puntos tácticos de una mano sin gastar
@@ -349,12 +414,13 @@
     if (!pj.armas) return vacio;
     const candidatos = [];
     const lvUna = lvE(pj, 'one'), tacticos = Math.min(4, (lvUna >= 1 ? 2 : 0) + (lvUna >= 3 ? 2 : 0));
+    const m = pj.armas.mano || { modo: '', arma: '' };
     pj.armas.instancias.forEach(i => {
-      if (i.estilo !== 'one') return;
+      if (m.modo ? !(m.modo === 'una' && m.arma === i.id) : i.estilo !== 'one') return;
       const resto = Math.max(0, tacticos - clamp(i.puntosTacticos, 0, tacticos));
       if (resto) candidatos.push({ etiqueta: `Arma a una mano: ${resto} punto(s) táctico(s) a la defensa`, valor: -resto, escudo: false });
     });
-    const par = pj.armas.pares && pj.armas.pares.escudo, inst = par && par.escudo ? pj.armas.instancias.find(i => i.id === par.escudo) : null;
+    const par = pj.armas.pares && pj.armas.pares.escudo, inst = par && par.escudo && (!m.modo || m.modo === 'escudo') ? pj.armas.instancias.find(i => i.id === par.escudo) : null;
     const a = inst && reg.arma(inst.base);
     let escudo = 0, hayEscudo = false;
     if (a && a.escudo) {
@@ -369,6 +435,13 @@
   A_.efectosCA = function (pj, reg) {
     const e = A_.estiloCA(pj, reg).mejor;
     return e ? [{ origen: 'Armas', etiqueta: e.etiqueta, objetivo: 'ca', valor: e.valor, nota: '' }] : [];
+  };
+  /* Elegir qué llevas en las manos. modo: una | dosmanos | dos | escudo | distancia. arma = mano buena; otra = mano mala o escudo. */
+  acc.enMano = (pj, modo, arma, otra) => {
+    const m = pj.armas.mano = { modo: ['una', 'dosmanos', 'dos', 'escudo', 'distancia'].includes(modo) ? modo : '', arma: String(arma || '') };
+    if (modo === 'dos') { pj.armas.pares.dos = { buena: m.arma, mala: String(otra || '') }; m.arma = m.arma; }
+    if (modo === 'escudo') pj.armas.pares.escudo = { arma: m.arma, escudo: String(otra || '') };
+    return null;
   };
   acc.formato = { sutileza: v => (v === 'DES' ? 'DES' : 'FUE') };
 })((typeof window !== 'undefined' ? window : globalThis).ADND);

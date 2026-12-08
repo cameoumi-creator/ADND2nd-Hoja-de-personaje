@@ -29,7 +29,8 @@ ADND.base.clases = [
     pericias: { pa0: 4, pna0: 3, paCada: 3, pnaCada: 3 },
     poderes: [{"nombre": "Enemigo predilecto", "nivel": 1, "texto": "Antes del nivel 2 elige una especie enemiga (gigantes, orcos, hombres lagarto, trolls, necrófagos…; el DM aprueba la elección). Contra ella tiene +4 a sus ataques. Esa enemistad es difícil de ocultar: −4 a las reacciones de las criaturas de ese tipo."}, {"nombre": "Empatía animal", "nivel": 1, "texto": "Con animales domésticos o no hostiles puede acercarse y hacerse amigo automáticamente, y reconoce sus cualidades (el mejor caballo del corral, la cría más prometedora). Con animales salvajes o entrenados para atacar, el animal tira salvación contra varas con −1 por cada tres niveles del explorador (−1 de nivel 1 a 3, −2 de 4 a 6, etc.); si falla, su reacción cambia una categoría a elección del explorador. Debe ir al frente y acercarse sin miedo."}, {"nombre": "Combate con dos armas", "nivel": 1, "texto": "Pelea con dos armas sin penalización extra de ambidestría (ver Armas)."}, {"nombre": "Rastreo y supervivencia", "nivel": 1, "texto": "Sabe rastrear y sobrevivir en la naturaleza: son pericias gratis de la clase."}, {"nombre": "Conjuros", "nivel": 8, "texto": "Lanza conjuros de explorador (druídicos y de sacerdote) desde el nivel 8."}, {"nombre": "Seguidores", "nivel": 10, "texto": "Atrae criaturas leales del bosque y compañeros al llegar al nivel de nombre."}],
     gratis: ["nwp175", "nwp170"],
-    ambidestriaGratis: true
+    ambidestriaGratis: true,
+    dosArmas: { estilo: 1, ambi: 1 }
   },
   {
     id: "paladin",
@@ -155,7 +156,8 @@ ADND.base.clases = [
     pgDespues: 2,
     pericias: { pa0: 3, pna0: 3, paCada: 4, pnaCada: 4 },
     poderes: [{"nombre": "Habilidades de ladrón", "nivel": 1, "texto": "Sus porcentajes y técnicas se gestionan en la pestaña Técnicas."}, {"nombre": "Ataque por la espalda", "nivel": 1, "texto": "Contra un enemigo desprevenido: +4 al ataque y daño multiplicado ×2 (niveles 1–4), ×3 (5–8), ×4 (9–12), ×5 (13 o más)."}],
-    ambidestriaGratis: true
+    ambidestriaGratis: true,
+    dosArmas: { estilo: 1 }
   },
   {
     id: "bardo",

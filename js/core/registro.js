@@ -175,6 +175,7 @@
       if (Array.isArray(c.gratis)) o.gratis = [...new Set(c.gratis.map(String).filter(Boolean))].slice(0, 40);
       if (c.mov !== undefined && c.mov !== null && c.mov !== '') o.mov = Math.min(60, Math.max(0, Math.round(U.num(c.mov))));
       if (c.ambidestriaGratis) o.ambidestriaGratis = true;
+      if (c.dosArmas && typeof c.dosArmas === 'object') { const d = { estilo: Math.min(5, Math.max(0, Math.round(U.num(c.dosArmas.estilo)))), ambi: Math.min(5, Math.max(0, Math.round(U.num(c.dosArmas.ambi)))) }; if (d.estilo || d.ambi) o.dosArmas = d; }
       if (Array.isArray(c.catPericias)) o.catPericias = [...new Set(c.catPericias.map(String).filter(k => A.base.categoriasPericias[k] && k !== 'general'))];
       if (c.espArmas !== undefined && c.espArmas !== null && c.espArmas !== '') o.espArmas = Math.min(5, Math.max(0, Math.round(U.num(c.espArmas))));
       if (c.topeBonoCon !== undefined && c.topeBonoCon !== null && c.topeBonoCon !== '') o.topeBonoCon = U.num(c.topeBonoCon);

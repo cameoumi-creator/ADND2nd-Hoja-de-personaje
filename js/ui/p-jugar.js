@@ -145,17 +145,25 @@
 
   /* ------------------------------------------------------------------ armas (solo datos, sin tirar) */
   function bloqueArmas(S) {
-    const lista = S.r.armas ? S.r.armas.instancias : [];
-    if (!lista.length) return null;
+    const a = S.r.armas, todas = a ? a.instancias : [];
+    if (!todas.length) return null;
+    const em = a.enMano, modo = em && em.modo;
     const estilo = x => { const o = x.opciones.find(q => q[0] === x.estilo); return o && o[1] !== 'Ninguno' ? o[1] : ''; };
     const dato = (t, v) => h('div', { class: 'jg-dato' }, h('strong', { class: 'cifra', text: v }), h('span', { text: t }));
-    return seccion('armas', 'Armas', `${lista.length} arma(s)`,
-      lista.map(x => {
-        const nombre = (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?');
-        return h('article', { class: 'jg-arma' }, h('strong', { text: nombre }), estilo(x) ? h('span', { class: 'meta', text: ' · ' + estilo(x) }) : null,
-          h('div', { class: 'jg-rejilla cuatro' }, dato('GAC0', x.gac0), dato('Daño P/M', x.dano.p), dato('Daño G', x.dano.g), dato('RT', x.rt)),
-          h('div', { class: 'meta', text: `Crítico ${x.critico}` }));
-      }));
+    const nom = x => (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?');
+    const MODOS = { una: 'Una mano', dosmanos: 'Dos manos', dos: 'Dos armas', escudo: 'Arma y escudo', distancia: 'Distancia' };
+    const carta = (x, mano) => h('article', { class: 'jg-arma' }, h('strong', { text: nom(x) }), mano ? h('span', { class: 'etiqueta', text: mano }) : estilo(x) ? h('span', { class: 'meta', text: ' · ' + estilo(x) }) : null,
+      h('div', { class: 'jg-rejilla cuatro' }, dato('GAC0', x.gac0), dato('Daño P/M', x.dano.p), dato('Daño G', x.dano.g), dato('RT', x.rt)),
+      h('div', { class: 'meta', text: `Crítico ${x.critico}${x.criticoDano && x.criticoDano.p ? ' · si crítico: ' + x.criticoDano.p.texto : ''}` }));
+    let cuerpo;
+    if (modo && em.buena) {
+      const porId = id => todas.find(x => x.inst.id === id), b = porId(em.buena.id), m = em.mala && porId(em.mala.id);
+      cuerpo = [h('p', { class: 'meta', text: `En mano: ${MODOS[modo]}` }), b ? carta(b, m ? 'Mano buena' : '') : null, m ? carta(m, a.escudo && a.escudo.inst === m.inst ? 'Escudo' : 'Mano mala') : null];
+      if (em.manos) cuerpo.push(h('div', { class: 'meta', text: `Ataques: ronda 1 → buena ${em.manos.r1.buena}, mala ${em.manos.r1.mala} · ronda 2 → buena ${em.manos.r2.buena}, mala ${em.manos.r2.mala}` }));
+      if (modo === 'dos' && a.dos) cuerpo.push(h('div', { class: 'meta', text: `Penalización de dos armas: ${a.dos.pa}/${a.dos.pb}` }));
+      if (modo === 'escudo' && a.escudo) cuerpo.push(h('div', { class: 'meta', text: `Escudo: CA ${a.escudo.ca >= 0 ? '+' : '−'}${Math.abs(a.escudo.ca)} · ${a.escudo.bloqueos} bloqueos · +2 al parar` }));
+    } else cuerpo = todas.map(x => carta(x, ''));
+    return seccion('armas', 'Armas', modo ? MODOS[modo] : `${todas.length} arma(s)`, cuerpo.filter(Boolean));
   }
 
   ui.paneles.jugar = S => h('div', { class: 'jugar' }, bloquePv(S), bloqueSalvaciones(S), bloqueArmas(S), bloqueConjuros(S), bloqueEfectos(S), bloqueHabilidades(S));

@@ -666,3 +666,29 @@ dialog.imp::backdrop { background: rgba(0, 0, 0, .55); }
 .jg-rejilla.cuatro { grid-template-columns: repeat(4, 1fr); } .jg-arma { display: grid; gap: .4rem; padding-bottom: .6rem; border-bottom: 1px dashed var(--linea); }
 .jg-arma .jg-dato .cifra { font-size: 1.3rem; text-align: center; }
 .jg-arma .jg-dato span { font-size: .75rem; text-align: center; white-space: nowrap; }
+
+/* ---- Armas: "En mano", escalera de casillas, filas compactas ---- */
+.armas > .bloque, .armas > section { margin-bottom: 1rem; }
+.subpestanas.modos { gap: .4rem; border-bottom: 0; }
+.subpestanas.modos .subpestana { border: 1.5px solid var(--tinta); border-radius: 4px; margin: 0; padding: .5rem .9rem; min-height: 44px; color: var(--tinta); background: transparent; }
+.subpestanas.modos .subpestana[aria-pressed="true"] { background: var(--primario); color: var(--primario-t); border-color: var(--primario); }
+.cartas-mano { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); margin: .75rem 0; }
+.caja-regla, .caja-estilo { border: 1px solid var(--linea); border-left: 4px solid var(--azul); padding: .7rem .85rem; margin: .75rem 0; display: flex; flex-direction: column; gap: .5rem; background: var(--campo); }
+.caja-estilo h4 { margin: 0; font: 700 1.05rem var(--sans); }
+.escalera { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
+.casilla { display: grid; grid-template-columns: 1.9rem 1fr auto; gap: .5rem; align-items: center; padding: .3rem .5rem; border: 1px solid var(--linea); font-size: .95rem; }
+.casilla b { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1.5px solid var(--tinta); border-radius: 50%; font-size: .85rem; }
+.casilla em { font-size: .75rem; font-style: normal; color: var(--grafito); }
+.casilla.comprada, .casilla.gratis { background: var(--azul-suave); }
+.casilla.comprada b, .casilla.gratis b { background: var(--primario); color: var(--primario-t); border-color: var(--primario); }
+.casilla.siguiente { border: 1.5px dashed var(--azul); }
+.casilla.bloqueada { opacity: .55; }
+.siguiente { margin: 0; font-weight: 600; }
+.glosario { margin: .3rem 0 0; } .glosario dt { font-weight: 700; margin-top: .4rem; } .glosario dd { margin: 0; color: var(--grafito); }
+.fila-arma { border: 1px solid var(--linea); background: var(--campo); }
+.fila-arma > summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem .75rem; padding: .6rem .8rem; cursor: pointer; min-height: 44px; }
+.fila-arma.en-mano { border-left: 4px solid var(--primario); }
+.fila-arma .fa-nums { color: var(--grafito); font-variant-numeric: tabular-nums; }
+.fila-arma .props { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0 .8rem .4rem; } .fila-arma .props .etiqueta { margin-left: 0; }
+.fila-arma > .tarjeta-arma { border: 0; border-top: 1px dashed var(--linea); }
+.rt-manos th, .rt-manos td { text-align: center; }
