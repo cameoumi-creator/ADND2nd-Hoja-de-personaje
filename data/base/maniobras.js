@@ -35,4 +35,16 @@
     M('sorpresa', 'Sorpresa y vistosas', 'Surprise & Flash', 'The Complete Fighter\'s Handbook', 'Acción acrobática o teatral.', 'Prueba de Destreza, de pericia o de la dificultad que fije el DM.', 'Penalizador si el terreno es difícil o el rival está alerta.', 'Fintas, saltos o acrobacias típicas de espadachines.'),
     M('artes-marciales', 'Artes marciales', 'Martial Arts', 'Combat & Tactics / PHBR1', 'Ataques o maniobras según el nivel.', '1d20 y maniobras escalonadas por rango marcial.', 'Bonos y mejoras según subes de rango o maestría.', 'Amplía las opciones sin armas y con las armas marciales permitidas (ver Maniobras de artes marciales).')
   ];
+  /* Maniobras propias de cada estilo de pelea (se toman de A.base.armas.estilos, que es donde también las lee En mano).
+     Pertenecen al estilo: solo las puede usar quien pelea con él. */
+  const COSTO_ESTILO = { 'Golpe Doble': '2 ataques', 'Parreo Doble': '2 ataques', 'Barrido': '2 ataques', 'Empalar': 'Una carga', 'Ataque en todas direcciones': '2 ataques' };
+  const slug = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const ES = (A.base.armas && A.base.armas.estilos) || {};
+  (A.base.armas.ordenEstilos || Object.keys(ES)).forEach(k => {
+    const e = ES[k]; if (!e || !Array.isArray(e.maniobras)) return;
+    e.maniobras.forEach(([nombre, efecto]) => {
+      const m = M('estilo-' + k + '-' + slug(nombre), nombre, '', 'Estilo de pelea: ' + e.nombre, COSTO_ESTILO[nombre] || '', '', '', efecto, false);
+      m.estilo = k; A.base.maniobras.push(m);
+    });
+  });
 })((typeof window !== "undefined" ? window : globalThis).ADND);

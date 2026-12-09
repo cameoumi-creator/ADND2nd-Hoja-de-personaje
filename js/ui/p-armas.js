@@ -326,6 +326,16 @@
     return ui.bloque('Entrenamiento', tabs, cuerpo);
   }
 
-  ui.paneles.armas = S => h('div', { class: 'armas' }, enMano(S),
-    h('div', { class: 'cols armas-cols' }, h('div', { class: 'col' }, armasFisicas(S)), h('div', { class: 'col' }, resumen(S), entrenamiento(S))));
+  /* Dos subpestañas: En mano (lo que llevas y tus armas) y Entrenamiento (lo que compras con PA). */
+  const VISTAS = [['mano', 'En mano'], ['entrena', 'Entrenamiento']];
+  let vista = 'mano';
+  ui.paneles.armas = S => {
+    const tabs = h('div', { class: 'subpestanas', role: 'tablist', 'aria-label': 'Armas' }, VISTAS.map(([id, t]) => h('button', {
+      type: 'button', role: 'tab', class: 'subpestana', 'aria-selected': String(vista === id), text: t, 'data-foco': 'armas-vista-' + id, onclick: () => { vista = id; S.render(); }
+    })));
+    const cuerpo = vista === 'entrena'
+      ? h('div', {}, resumen(S), entrenamiento(S))
+      : h('div', {}, enMano(S), armasFisicas(S));
+    return h('div', { class: 'armas' }, tabs, cuerpo);
+  };
 })(window.ADND);

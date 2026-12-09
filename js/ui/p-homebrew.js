@@ -329,7 +329,7 @@
       t('costo', 'Costo (qué gasta de la ronda)', 'hb-mn-costo'),
       t('tirada', 'Tirada', 'hb-mn-tirada', 2), t('mods', 'Bonos y penalizadores', 'hb-mn-mods', 3), t('efecto', 'Efecto', 'hb-mn-efecto', 3),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: b.enfrentada ? true : null, onchange: e => { b.enfrentada = e.target.checked; }, 'data-foco': 'hb-mn-enf' }), ' Se resuelve con tirada enfrentada'),
-      h('p', { class: 'ayuda', text: 'Aparece en Consulta → Reglas → Maniobras de combate. Es solo de consulta: no cambia las reglas de la hoja.' })];
+      h('p', { class: 'ayuda', text: 'Aparece en Consulta → Combate → Maniobras de combate. Es solo de consulta: no cambia las reglas de la hoja.' })];
   }
   function formIdioma(S, b) { return [h('div', { class: 'rejilla g3' }, nombreCampo(b)), notaCampo(b, 'Notas (quién lo habla, escritura…)')]; }
 

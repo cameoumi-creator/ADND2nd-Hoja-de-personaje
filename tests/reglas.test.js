@@ -1140,7 +1140,8 @@ igual('maniobras del catálogo', A.base.artesMovs.length, 42);
   igual('ajuste manual normalizado', [n.pericias.ajuste.pa, n.pericias.ajuste.pna], [20, 0]);
 }
 // maniobras de combate (consulta)
-igual('maniobras de combate: 29', A.base.maniobras.length, 29);
+igual('maniobras de combate: 29 generales + 5 de estilos', [A.base.maniobras.filter(m => !m.estilo).length, A.base.maniobras.filter(m => m.estilo).length], [29, 5]);
+igual('maniobras de estilo: pertenecen a su estilo', A.base.maniobras.filter(m => m.estilo).map(m => m.estilo + ':' + m.nombre), ['two:Golpe Doble', 'two:Parreo Doble', 'twohand:Barrido', 'twohand:Empalar', 'twohand:Ataque en todas direcciones']);
 igual('maniobras: Carga cuesta todos los ataques', /todos los ataques/i.test(A.base.maniobras.find(m => m.id === 'carga').costo), true);
 igual('maniobras: enfrentadas marcadas', A.base.maniobras.filter(m => m.enfrentada).length, 9);
 // maniobras homebrew
@@ -1148,7 +1149,7 @@ igual('maniobras: enfrentadas marcadas', A.base.maniobras.filter(m => m.enfrenta
   const paq = A.sanear.paquete({ maniobras: [{ nombre: 'Barrida', ingles: 'Sweep', costo: '1 ataque', efecto: 'Tira a varios.', enfrentada: 1 }, { nombre: '' }] });
   igual('maniobra homebrew: se sanea y descarta vacías', [paq.maniobras.length, paq.maniobras[0].enfrentada, !!paq.maniobras[0].id], [1, true, true]);
   const reg5 = A.crearRegistro(paq);
-  igual('maniobra homebrew: se une a las base', [reg5.maniobras.length, reg5.maniobras[reg5.maniobras.length - 1].origen], [30, 'homebrew']);
+  igual('maniobra homebrew: se une a las base', [reg5.maniobras.length, reg5.maniobras[reg5.maniobras.length - 1].origen], [35, 'homebrew']);
   const hb0 = A.hbVacio(); const r = A.fusionarHb(hb0, paq);
   igual('maniobra homebrew: se fusiona al importar', [hb0.maniobras.length, r.agregados], [1, 1]);
   A.fusionarHb(hb0, paq);
