@@ -49,7 +49,7 @@
         ui.boton('Quitar', () => S.cambiar(pj => { pj.bonos[p.obj].splice(p.idx, 1); }, { estructura: true }), 'chico peligro')));
     });
     return ui.bloque('Bonos manuales',
-      h('p', { class: 'ayuda', text: 'Para lo que no viene de tu raza o kit: objetos mágicos, conjuros duraderos, dones del DJ. THAC0, CA y salvaciones se suman al número: un valor negativo mejora.' }),
+      h('p', { class: 'ayuda', text: 'Para lo que no viene de tu raza o kit: objetos mágicos, conjuros duraderos, dones del DM. THAC0, CA y salvaciones se suman al número: un valor negativo mejora.' }),
       plano.length ? filas : h('p', { class: 'vacio', text: 'Todavía no hay bonos manuales.' }),
       ui.boton('Agregar bono', () => S.cambiar(pj => { pj.bonos.thaco.push({ valor: 0, origen: '', nota: '' }); }, { estructura: true })));
   }

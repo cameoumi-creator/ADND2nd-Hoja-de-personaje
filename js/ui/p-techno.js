@@ -38,7 +38,7 @@
     const cap = TH().capacidad(b.tipo, lv);
 
     const resumen = ui.bloque('Habilidades de Techno',
-      h('p', { class: 'ayuda', text: 'El Techno fabrica objetos propios. El bono de RT es parte de cada arma (se suma siempre) y el bono de armadura se suma a la protección de cada armadura fabricada; por eso no son creaciones aparte.' }),
+      h('p', { class: 'ayuda', text: 'El Techno fabrica objetos propios. El bono de TA es parte de cada arma (se suma siempre) y el bono de armadura se suma a la protección de cada armadura fabricada; por eso no son creaciones aparte.' }),
       h('div', { class: 'armas-resumen' },
         h('div', {}, h('strong', { class: 'cifra', text: lv || '—' }), h('span', { text: 'Nivel de Techno' })),
         h('div', {}, h('strong', { class: 'cifra', text: t.cerraduras }), h('span', { text: 'Abrir cerraduras (base)' })),
@@ -59,7 +59,7 @@
           const a = S.reg.armas.find(q => q.id === v); if (!a) return;
           b.arma = Object.assign(clon(a), { id: '', nombre: a.nombre + ' (Techno)', escudo: undefined }); S.render();
         }, { 'data-foco': 'th-base' })),
-        h('p', { class: 'meta', text: `Bono de RT del Techno: +${TH().bonoRt(lv)} pasos, que se suman al RT del arma. Todo lo demás es editable.` }),
+        h('p', { class: 'meta', text: `Bono de TA del Techno: +${TH().bonoRt(lv)} pasos, que se suman a la TA del arma. Todo lo demás es editable.` }),
         ui.hb.formArma(S, b.arma, { sinTipo: true, sinEscudo: true })
       ];
     } else if (b.tipo === 'Armadura') {
@@ -154,7 +154,7 @@
         x.entregada ? h('span', { class: 'etiqueta', text: 'Entregada ' + x.entregada }) : null),
       h('div', { class: 'taller-cuerpo' },
         x.img ? h('img', { src: x.img, alt: '', class: 'taller-img', referrerpolicy: 'no-referrer' }) : null,
-        h('div', {}, x.arma ? h('p', { class: 'meta', text: `Daño base P/M ${x.arma.dm} · G ${x.arma.dg} · ${x.arma.grupo} · tamaño ${x.arma.tam} · crítico ${x.arma.crit} · RT base ${A.reglas.armas.rtEtiqueta(x.arma.rt || 2)}${x.rtBono ? ' + ' + x.rtBono + ' pasos Techno' : ''}` }) : null,
+        h('div', {}, x.arma ? h('p', { class: 'meta', text: `Daño base P/M ${x.arma.dm} · G ${x.arma.dg} · ${x.arma.grupo} · tamaño ${x.arma.tam} · crítico ${x.arma.crit} · TA base ${A.reglas.armas.rtEtiqueta(x.arma.rt || 2)}${x.rtBono ? ' + ' + x.rtBono + ' pasos Techno' : ''}` }) : null,
           h('p', { text: `Resultado: ${TH().linea(x) || '—'}` }),
           x.desc ? h('p', { class: 'meta', text: x.desc }) : null)),
       h('div', { class: 'fila-edit' },

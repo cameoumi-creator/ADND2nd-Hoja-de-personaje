@@ -45,7 +45,7 @@
         h('div', {}, h('strong', { class: 'cifra', text: c.total + ' / ' + a.capacidad }), h('span', { text: 'PA gastados' })),
         h('div', {}, h('strong', { class: 'cifra', text: a.ctx.mejor }), h('span', { text: 'Especialización máx.' })),
         h('div', {}, h('strong', { class: 'cifra', text: a.ctx.oportunidades }), h('span', { text: 'Oportunidades (1 cada 3 niv.)' })),
-        h('div', {}, h('strong', { class: 'cifra', text: a.rt.etiqueta }), h('span', { text: 'RT base · ' + a.rt.origen }))),
+        h('div', {}, h('strong', { class: 'cifra', text: a.rt.etiqueta }), h('span', { text: 'TA base · ' + a.rt.origen }))),
       h('p', { class: 'ayuda', text: `Dominio ${c.dominio} PA · estilos ${c.estilos} PA · combinaciones ${c.combos} PA. Los PA salen de tus pericias de arma (pestaña Progresión), menos las armas que anotaste a mano.` }));
   }
 
@@ -63,7 +63,7 @@
         h('span', { text: 'Especialización' }), pips(5, d.efectiva, n => hacer(S, (pj, reg2, ctx, cap) => R().acc.especializar(pj, reg2, ctx, cap, d.id, n)), 'Especialización de ' + d.nombre, 'esp-' + d.id, n => n > a.ctx.mejor || !!d.soloKit)),
       h('div', { class: 'fila-pips' },
         h('span', { text: 'Otorgada' }), pips(5, d.regalada, n => hacer(S, (pj, reg2, ctx) => R().acc.regalarEsp(pj, ctx, d.id, n)), 'Especialización otorgada de ' + d.nombre, 'reg-' + d.id, n => n > a.ctx.mejor || !!d.soloKit),
-        d.regalada ? ui.texto(d.origen, v => S.cambiar(pj => R().acc.origenEsp(pj, d.id, v)), { placeholder: 'De dónde viene (kit, DJ…)', 'data-foco': 'org-' + d.id, 'aria-label': 'Origen de la especialización otorgada' }) : null)))
+        d.regalada ? ui.texto(d.origen, v => S.cambiar(pj => R().acc.origenEsp(pj, d.id, v)), { placeholder: 'De dónde viene (kit, DM…)', 'data-foco': 'org-' + d.id, 'aria-label': 'Origen de la especialización otorgada' }) : null)))
       : [h('p', { class: 'vacio', text: 'Todavía no sabes usar ningún arma por separado.' })];
     return h('div', {},
       h('p', { class: 'ayuda', text: 'Competencia individual = 1 PA. Una competencia vuelve familiares las demás armas de su grupo (+2 al ataque en vez de +4 sin competencia).' }),
@@ -113,21 +113,21 @@
     const stats = h('div', { class: 'cifras-arma' },
       h('div', {}, h('small', { text: 'GAC0' }), h('strong', { class: 'cifra', text: x.gac0 }), detalles(`g${i.id}`, 'Cómo sale', lin(x.partesGac0))),
       h('div', {}, h('small', { text: 'Daño P/M · G' }), h('strong', { class: 'cifra chica', text: x.dano.p === x.dano.g ? x.dano.p : `${x.dano.p} · ${x.dano.g}` }), detalles(`d${i.id}`, 'Cómo sale', x.partesDano.length ? lin(x.partesDano) : ['Sin bonos planos'])),
-      h('div', {}, h('small', { text: 'RT' }), h('strong', { class: 'cifra', text: x.rt }), detalles(`r${i.id}`, 'Cómo sale', x.partesRt.map(p => p.base ? `${p.et}: ${p.v}` : `${p.et}: ${sg(p.v)}`))),
+      h('div', {}, h('small', { text: 'TA' }), h('strong', { class: 'cifra', text: x.rt }), detalles(`r${i.id}`, 'Cómo sale', x.partesRt.map(p => p.base ? `${p.et}: ${p.v}` : `${p.et}: ${sg(p.v)}`))),
       h('div', {}, h('small', { text: 'Crítico' }), h('strong', { class: 'cifra chica', text: x.critico }), x.criticoDano && x.criticoDano.p ? detalles(`c${i.id}`, 'Daño crítico', [`Primer dado completo, el resto se tira: ${x.criticoDano.p.texto}`, ...(x.criticoDano.g && x.criticoDano.g.texto !== x.criticoDano.p.texto ? [`Contra grandes: ${x.criticoDano.g.texto}`] : [])]) : null));
 
     const ajustes = h('details', { class: 'desplegable ajustes' }, h('summary', { text: 'Ajustes, estilo y notas' }),
       h('div', { class: 'cols2' },
         h('label', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Modo' }), x.modos.length > 1 ? ui.select(x.modos.map(m => ({ v: m, t: m })), x.modo, v => mod(t => { t.modo = v; }), { 'data-foco': `i-${n}-modo` }) : h('output', { class: 'fijo', text: x.modos[0] })),
-        campo('Bono mágico', 'magico', -5, 10), campo('RT mágico', 'rtMagico', 0, 5), campo('Dado mágico', 'dadoMagico', 0, 5), campo('Ajuste GAC0', 'ajusteGac0', -20, 20), campo('Ajuste daño', 'ajusteDano', -20, 20),
+        campo('Bono mágico', 'magico', -5, 10), campo('TA mágica', 'rtMagico', 0, 5), campo('Dado mágico', 'dadoMagico', 0, 5), campo('Ajuste GAC0', 'ajusteGac0', -20, 20), campo('Ajuste daño', 'ajusteDano', -20, 20),
         h('label', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Sutileza' }), x.sutilPermitida && x.modo === 'Cuerpo' ? ui.select([{ v: 'FUE', t: 'FUE' }, { v: 'DES', t: 'DES' }], i.sutileza, v => mod(t => { t.sutileza = v; }), { 'data-foco': `i-${n}-sut` }) : h('output', { class: 'fijo', text: 'No aplica' }))),
       h('div', { class: 'estilo-caja' },
         S.pj.armas.mano.modo
           ? h('p', { class: 'meta', text: `Estilo que se aplica: ${x.estilo === 'none' ? 'ninguno (esta arma no está en tu mano)' : (S.reg && A.base.armas.estilos[x.estilo] ? A.base.armas.estilos[x.estilo].nombre : x.estilo)}. Lo decide la sección "En mano".` })
           : h('label', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Estilo aplicado' }), ui.select(x.opciones.map(([v, t]) => ({ v, t })), x.estilo, v => mod(t => { t.estilo = v; }), { 'data-foco': `i-${n}-estilo` })),
         !S.pj.armas.mano.modo && x.estilo === 'one' ? h('div', {}, h('span', { class: 'campo-et', text: `Puntos tácticos a GAC0 (${x.tacGac0}/${x.tacticos}) · el resto va a CA: ${Math.max(0, x.tacticos - x.tacGac0)}` }), stepper(x.tacGac0, d => paso('puntosTacticos', d, 0, x.tacticos), 'Puntos tácticos a GAC0', `i-${n}-tac`)) : null,
-        x.estilo !== 'none' ? h('p', { class: 'meta', text: `GAC0 ${sg(x.eff.gac0)} · daño ${sg(x.eff.dano)} · RT ${sg(x.eff.rt)} · maniobras ${sg(x.eff.man)}${x.eff.notas.length ? ' · ' + x.eff.notas.join(' · ') : ''}` }) : null),
-      h('label', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Notas' }), ui.area(i.notas, v => S.cambiar(pj => { const t = pj.armas.instancias.find(k => k.id === i.id); if (t) t.notas = v; }), { rows: 2, placeholder: 'Propiedades especiales, historia, reglas del DJ…', 'data-foco': `i-${n}-notas` })));
+        x.estilo !== 'none' ? h('p', { class: 'meta', text: `GAC0 ${sg(x.eff.gac0)} · daño ${sg(x.eff.dano)} · TA ${sg(x.eff.rt)} · maniobras ${sg(x.eff.man)}${x.eff.notas.length ? ' · ' + x.eff.notas.join(' · ') : ''}` }) : null),
+      h('label', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Notas' }), ui.area(i.notas, v => S.cambiar(pj => { const t = pj.armas.instancias.find(k => k.id === i.id); if (t) t.notas = v; }), { rows: 2, placeholder: 'Propiedades especiales, historia, reglas del DM…', 'data-foco': `i-${n}-notas` })));
     ajustes.open = abiertos.has('aj' + i.id); ajustes.addEventListener('toggle', () => { if (ajustes.open) abiertos.add('aj' + i.id); else abiertos.delete('aj' + i.id); });
 
     return h('article', { class: 'tarjeta-arma grande' + (esEscudo ? ' escudo' : '') },
@@ -149,17 +149,8 @@
     ['escudo', 'Arma y escudo', 'shield', 'Un arma y un escudo: te defiendes y bloqueas más.'],
     ['distancia', 'Distancia', 'ranged', 'Arco, ballesta o arma arrojadiza.']
   ];
-  const DESC_ESTILO = {
-    one: 'Para pelear con un arma en la mano buena. Cada casilla te da puntos para repartir entre atacar mejor o defenderte, y más ataques por ronda.',
-    two: 'Un arma en cada mano. Cada casilla quita 2 puntos de penalización; con la penalización en 0 te da maniobras dobles.',
-    shield: 'Arma y escudo. Cada casilla suma bloqueos y mejora tu defensa. El escudo medio es la medida; el pequeño defiende menos y bloquea más, el corporal al revés.',
-    ranged: 'Para arcos, ballestas y armas arrojadizas. Te hace más preciso y más letal a distancia.',
-    twohand: 'Para armas a dos manos. Pegas más fuerte y ganas maniobras contra varios enemigos.'
-  };
-  const GLOSARIO = {
-    two: [['Golpe Doble', 'Gastas dos ataques y triplicas el daño del golpe.'], ['Parreo Doble', 'Gastas dos ataques y bloqueas cualquier ataque con +3.']],
-    twohand: [['Barrido', 'Gastas 2 ataques y pegas a 3 enemigos a tu alrededor (espadas, hachas, martillos).'], ['Empalar', 'Con armas de asta: si cargas desde 5 metros, haces dobles dados de daño.'], ['Ataque en todas direcciones', 'Cuesta 2 ataques y golpea a todos los que te rodean sin penalización.']]
-  };
+  const DESC_ESTILO = new Proxy({}, { get: (_, k) => (A.base.armas.estilos[k] || {}).resumen || '' });
+  const GLOSARIO = new Proxy({}, { get: (_, k) => (A.base.armas.estilos[k] || {}).maniobras || null });
   const lin = partes => partes.map(p => p.base ? `${p.et}: ${p.v}` : `${p.et}: ${typeof p.v === 'number' ? sg(p.v) : p.v}`);
   const nombreInst = (reg, i) => (i.nombre ? i.nombre + ' — ' : '') + (reg.arma(i.base) ? reg.arma(i.base).nombre : i.base);
 
@@ -179,7 +170,7 @@
     const cl = JSON.parse(JSON.stringify(S.pj)); cl.armas.estilos[e.id] = (e.pagado || 0) + 1;
     const r2 = A.reglas.resumen(cl, S.reg).armas, y = r2.instancias.find(q => q.inst.id === x.inst.id);
     const cambios = [];
-    if (y) { if (y.gac0 !== x.gac0) cambios.push(`GAC0 ${x.gac0} → ${y.gac0}`); if (y.dano.p !== x.dano.p) cambios.push(`daño ${x.dano.p} → ${y.dano.p}`); if (y.rt !== x.rt) cambios.push(`RT ${x.rt} → ${y.rt}`); }
+    if (y) { if (y.gac0 !== x.gac0) cambios.push(`GAC0 ${x.gac0} → ${y.gac0}`); if (y.dano.p !== x.dano.p) cambios.push(`daño ${x.dano.p} → ${y.dano.p}`); if (y.rt !== x.rt) cambios.push(`TA ${x.rt} → ${y.rt}`); }
     return { desc: def.niveles[e.total].desc, cambios, tope: e.tope > e.total };
   }
   const glosario = id => (GLOSARIO[id] ? h('details', { class: 'desplegable' }, h('summary', { text: 'Qué hacen las maniobras' }), h('dl', { class: 'glosario' }, GLOSARIO[id].flatMap(([t, d]) => [h('dt', { text: t }), h('dd', { text: d })]))) : null);
@@ -190,7 +181,7 @@
     return h('div', {}, h('div', { class: 'tabla-cont' }, h('table', { class: 'tabla rt-manos' },
       h('thead', {}, h('tr', {}, ['Ataques por ronda', 'Ronda 1', 'Ronda 2'].map(t => h('th', { scope: 'col', text: t })))),
       h('tbody', {}, f(nombreBuena, 'buena'), f(nombreMala, 'mala')))),
-      h('p', { class: 'meta', text: `Tu RT es ${em.rt}: el primer número son los ataques de la primera ronda y el segundo los de la segunda. Con dos manos cada número es una mano, y se alternan cada ronda.` }));
+      h('p', { class: 'meta', text: `Tu TA es ${em.rt}: el primer número son los ataques de la primera ronda y el segundo los de la segunda. Con dos manos cada número es una mano, y se alternan cada ronda.` }));
   }
 
   function cartaMano(S, x, etiqueta) {
@@ -200,7 +191,7 @@
       h('div', { class: 'cifras-arma' },
         h('div', {}, h('small', { text: 'Ataca con (GAC0)' }), h('strong', { class: 'cifra', text: x.gac0 })),
         h('div', {}, h('small', { text: 'Daño' }), h('strong', { class: 'cifra chica', text: x.dano.p === x.dano.g ? x.dano.p : `${x.dano.p} · ${x.dano.g}` }), h('small', { class: 'meta', text: x.dano.p === x.dano.g ? '' : 'P/M · G' })),
-        h('div', {}, h('small', { text: 'Ataques (RT)' }), h('strong', { class: 'cifra', text: x.rt })),
+        h('div', {}, h('small', { text: 'Ataques (TA)' }), h('strong', { class: 'cifra', text: x.rt })),
         h('div', {}, h('small', { text: 'Crítico' }), h('strong', { class: 'cifra chica', text: x.critico }))),
       detalles(`m-g-${i.id}`, '¿Cómo sale el GAC0?', lin(x.partesGac0)),
       detalles(`m-d-${i.id}`, '¿Cómo sale el daño?', x.partesDano.length ? lin(x.partesDano) : ['Sin bonos planos']),
@@ -306,7 +297,7 @@
     const props = x.arma && x.arma.esp ? String(x.arma.esp).split(/[,;]/).map(t => t.trim()).filter(Boolean) : [];
     const d = h('details', { class: 'fila-arma' + (enMano ? ' en-mano' : '') },
       h('summary', {}, h('span', { class: 'fa-nombre' }, h('strong', { text: nombre }), enMano ? h('span', { class: 'etiqueta', text: enMano }) : null),
-        h('span', { class: 'fa-nums', text: `GAC0 ${x.gac0} · ${x.dano.p === x.dano.g ? x.dano.p : x.dano.p + ' / ' + x.dano.g} · RT ${x.rt}` })),
+        h('span', { class: 'fa-nums', text: `GAC0 ${x.gac0} · ${x.dano.p === x.dano.g ? x.dano.p : x.dano.p + ' / ' + x.dano.g} · TA ${x.rt}` })),
       props.length ? h('div', { class: 'props' }, props.map(t => h('span', { class: 'etiqueta', text: t }))) : null,
       tarjeta(S, x, n));
     d.open = abiertos.has('fa' + i.id); d.addEventListener('toggle', () => { if (d.open) abiertos.add('fa' + i.id); else abiertos.delete('fa' + i.id); });

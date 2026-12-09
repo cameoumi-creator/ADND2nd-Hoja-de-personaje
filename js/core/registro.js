@@ -7,9 +7,9 @@
   /* Esferas vigentes (base + homebrew); se actualizan cada vez que se arma el registro. */
   A.listaEsferas = () => A.esferasActuales || A.base.esferas || [];
   A.esferaValida = id => A.listaEsferas().some(e => e.id === id) || /^hb-esfera/.test(String(id));
-  A.hbVacio = () => ({ razas: [], clases: [], kits: [], deidades: [], armas: [], armaduras: [], pericias: [], escuelas: [], artes: [], creaciones: [], conjuros: [], escuelasMagia: [], esferas: [], linajes: [], pactos: [], poderesPsi: [], disciplinasPsi: [], defensasPsi: [], magiaSalvaje: [], dotes: [], dotesNacimiento: [], objetosTienda: [], variantes: [], idiomas: [], tablas: { thaco: {}, salvaciones: {}, xp: {} } });
+  A.hbVacio = () => ({ razas: [], clases: [], kits: [], deidades: [], armas: [], armaduras: [], pericias: [], escuelas: [], artes: [], creaciones: [], conjuros: [], escuelasMagia: [], esferas: [], linajes: [], pactos: [], poderesPsi: [], disciplinasPsi: [], defensasPsi: [], magiaSalvaje: [], dotes: [], dotesNacimiento: [], objetosTienda: [], variantes: [], idiomas: [], maniobras: [], tablas: { thaco: {}, salvaciones: {}, xp: {} } });
 
-  /* El ataque desarmado de un arte: RT 1/1 (2 pasos) y cada ataque extra del arte suma 2 pasos (1/1 + 2 ataques = 3/3). */
+  /* El ataque desarmado de un arte: TA 1/1 (2 pasos) y cada ataque extra del arte suma 2 pasos (1/1 + 2 ataques = 3/3). */
   /* Imágenes permitidas: una URL http(s) o una imagen chica embebida (la que sube el jugador ya viene reducida). */
   A.imagenSegura = (v, max) => { v = String(v || '').trim(); return (/^https?:\/\//i.test(v) && v.length < 2000) || (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < (max || 150000)) ? v : ''; };
   A.armaDeArte = arte => ({
@@ -41,6 +41,7 @@
       deidades: unir(A.base.deidades, hb.deidades, 'Deidad'),
       armas: unir(A.base.armas.catalogo, hb.armas, 'Arma'),
       idiomas: unir(A.base.idiomas, hb.idiomas, 'Idioma'),
+      maniobras: unir(A.base.maniobras, hb.maniobras, 'Maniobra'),
       armaduras: unir(A.base.armaduras, hb.armaduras, 'Armadura'),
       pericias: unir(A.base.pericias, hb.pericias, 'Pericia'),
       escuelas: unir(A.base.escuelasEspadachin, hb.escuelas, 'Escuela'),
@@ -175,6 +176,7 @@
       if (Array.isArray(c.gratis)) o.gratis = [...new Set(c.gratis.map(String).filter(Boolean))].slice(0, 40);
       if (c.mov !== undefined && c.mov !== null && c.mov !== '') o.mov = Math.min(60, Math.max(0, Math.round(U.num(c.mov))));
       if (c.ambidestriaGratis) o.ambidestriaGratis = true;
+      if (c.ambidestriaDesarmado) o.ambidestriaDesarmado = true;
       if (c.dosArmas && typeof c.dosArmas === 'object') { const d = { estilo: Math.min(5, Math.max(0, Math.round(U.num(c.dosArmas.estilo)))), ambi: Math.min(5, Math.max(0, Math.round(U.num(c.dosArmas.ambi)))) }; if (d.estilo || d.ambi) o.dosArmas = d; }
       if (Array.isArray(c.catPericias)) o.catPericias = [...new Set(c.catPericias.map(String).filter(k => A.base.categoriasPericias[k] && k !== 'general'))];
       if (c.espArmas !== undefined && c.espArmas !== null && c.espArmas !== '') o.espArmas = Math.min(5, Math.max(0, Math.round(U.num(c.espArmas))));
@@ -194,6 +196,11 @@
         nota: String(k.nota || ''), habilidades: textos(k.habilidades), mods: modsLimpios(k.mods),
         efectos: efectosLimpios(k.efectos), sobreescribe: sob, pericias: per, regalos: A.sanear.kitRegalos(k.regalos)
       };
+    },
+    maniobra(m) {
+      m = m || {};
+      const t = k => String(m[k] || '').trim();
+      return { id: String(m.id || U.idNuevo('hb-maniobra', m.nombre)), nombre: t('nombre'), ingles: t('ingles'), fuente: t('fuente'), costo: t('costo'), tirada: t('tirada'), mods: t('mods'), efecto: t('efecto'), enfrentada: !!m.enfrentada };
     },
     idioma(i) {
       if (typeof i === 'string') i = { nombre: i };
@@ -409,6 +416,7 @@
       hb.kits = (Array.isArray(p.kits) ? p.kits : []).map(A.sanear.kit).filter(x => x.nombre && x.clase);
       hb.deidades = (Array.isArray(p.deidades) ? p.deidades : []).map(A.sanear.deidad).filter(x => x.nombre);
       hb.variantes = (Array.isArray(p.variantes) ? p.variantes : []).map(A.sanear.variante).filter(x => x.nombre && x.raza);
+      hb.maniobras = (Array.isArray(p.maniobras) ? p.maniobras : []).map(A.sanear.maniobra).filter(x => x.nombre);
       hb.idiomas = (Array.isArray(p.idiomas) ? p.idiomas : []).map(A.sanear.idioma).filter(x => x.nombre);
       hb.creaciones = (Array.isArray(p.creaciones) ? p.creaciones : []).map(A.sanear.creacion).filter(x => x.nombre);
       hb.conjuros = (Array.isArray(p.conjuros) ? p.conjuros : []).map(A.sanear.conjuro).filter(x => x.nombre);
@@ -439,7 +447,7 @@
   A.fusionarHb = function (hb, paquete) {
     const nuevo = A.sanear.paquete(paquete);
     const res = { agregados: 0, repetidos: 0 };
-    ['razas', 'clases', 'kits', 'deidades', 'armas', 'armaduras', 'pericias', 'escuelas', 'artes', 'creaciones', 'conjuros', 'escuelasMagia', 'esferas', 'linajes', 'pactos', 'poderesPsi', 'disciplinasPsi', 'defensasPsi', 'magiaSalvaje', 'dotes', 'dotesNacimiento', 'objetosTienda', 'variantes', 'idiomas'].forEach(t => {
+    ['razas', 'clases', 'kits', 'deidades', 'armas', 'armaduras', 'pericias', 'escuelas', 'artes', 'creaciones', 'conjuros', 'escuelasMagia', 'esferas', 'linajes', 'pactos', 'poderesPsi', 'disciplinasPsi', 'defensasPsi', 'magiaSalvaje', 'dotes', 'dotesNacimiento', 'objetosTienda', 'variantes', 'idiomas', 'maniobras'].forEach(t => {
       hb[t] = hb[t] || [];
       const ids = new Set(hb[t].map(x => x.id));
       nuevo[t].forEach(x => { if (ids.has(x.id)) res.repetidos++; else { hb[t].push(x); ids.add(x.id); res.agregados++; } });

@@ -95,13 +95,14 @@ ADND.base.armas = {
   estilos: {
     "one": {
       "nombre": "Arma a una mano",
+      "resumen": "Para pelear con un arma en la mano buena; la otra queda libre para acciones sencillas (tomar una poción, arrebatar un objeto), sin lanzar conjuros ni acciones de un round completo. Cada casilla te da puntos para repartir entre atacar mejor o defenderte, y más ataques por ronda.",
       "niveles": [
         {
           "desc": "2 puntos tácticos GAC0/CA · +1 maniobras",
           "man": 1
         },
         {
-          "desc": "+1 RT",
+          "desc": "+1 TA",
           "rt": 1
         },
         {
@@ -109,13 +110,15 @@ ADND.base.armas = {
           "man": 1
         },
         {
-          "desc": "+1 RT",
+          "desc": "+1 TA",
           "rt": 1
         }
       ]
     },
     "two": {
       "nombre": "Dos armas",
+      "resumen": "Un arma en cada mano. Cada casilla quita 2 puntos de penalización; con la penalización en 0 y desde la 3.ª casilla te da maniobras dobles, y desde la 4.ª rondas independientes por mano.",
+      "maniobras": [["Golpe Doble", "Gastas dos ataques y triplicas el daño del golpe."], ["Parreo Doble", "Gastas dos ataques y bloqueas cualquier ataque con +3."]],
       "max": 5,
       "niveles": [
         {
@@ -137,6 +140,7 @@ ADND.base.armas = {
     },
     "shield": {
       "nombre": "Arma-Escudo",
+      "resumen": "Arma y escudo: la mejor defensa. Cada casilla suma bloqueos y mejora tu defensa. El escudo medio es la medida; la rodela y el escudo pequeño defienden 1 menos de CA y bloquean 1 más, el corporal defiende 1 más y bloquea 1 menos.",
       "niveles": [
         {
           "desc": "−1 CA · −1 salv. protegibles · +1 bloqueo",
@@ -167,9 +171,10 @@ ADND.base.armas = {
     },
     "ranged": {
       "nombre": "Armas a distancia",
+      "resumen": "Para arcos, ballestas, dagas arrojadizas y cualquier arma de rango. Si un arma sirve en melé y a distancia, cuenta el estilo según cómo la uses.",
       "niveles": [
         {
-          "desc": "−1 GAC0 · +2 daño · +1 RT",
+          "desc": "−1 GAC0 · +2 daño · +1 TA",
           "gac0": -1,
           "dano": 2,
           "rt": 1
@@ -180,7 +185,7 @@ ADND.base.armas = {
           "dano": 1
         },
         {
-          "desc": "+1 categoría de rango · +1 RT",
+          "desc": "+1 categoría de rango · +1 TA",
           "rt": 1
         },
         {
@@ -191,6 +196,8 @@ ADND.base.armas = {
     },
     "twohand": {
       "nombre": "Arma a dos manos",
+      "resumen": "Para armas a dos manos (espadas, hachas, lanzas…). Pegas más fuerte y ganas maniobras de control de multitudes.",
+      "maniobras": [["Barrido", "Gastas 2 ataques y pegas a 3 enemigos a tu alrededor (espadas, hachas, martillos)."], ["Empalar", "Con armas de palo y cabeza (lanzas, bardiche, alabarda…): si cargas desde 5 metros, haces dobles dados de daño."], ["Ataque en todas direcciones", "Cuesta 2 ataques y golpea a todos los que te rodean sin penalización."]],
       "niveles": [
         {
           "desc": "+1 daño · Barrido · Empalar",
@@ -201,7 +208,7 @@ ADND.base.armas = {
           ]
         },
         {
-          "desc": "+1 RT · +1 daño",
+          "desc": "+1 TA · +1 daño",
           "rt": 1,
           "dano": 1
         },
@@ -212,7 +219,7 @@ ADND.base.armas = {
           ]
         },
         {
-          "desc": "+1 RT · +2 daño",
+          "desc": "+1 TA · +2 daño",
           "rt": 1,
           "dano": 2
         }

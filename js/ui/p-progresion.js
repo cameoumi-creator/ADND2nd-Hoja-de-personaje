@@ -114,11 +114,12 @@
     const m = { pa: h('strong', { class: 'cifra' }), pna: h('strong', { class: 'cifra' }), pad: h('small'), pnad: h('small'), flex: h('span'), libre: h('span'), ambi: h('span') };
     const fpa = ui.numero(p.flex.pa, v => S.cambiar(pj => { pj.pericias.flex.pa = Math.max(0, Math.floor(U.num(v))); }), { class: 'corto', min: 0, 'data-foco': 'flex-pa', 'aria-label': 'Flexibles a pericias de arma' });
     const fpna = ui.numero(p.flex.pna, v => S.cambiar(pj => { pj.pericias.flex.pna = Math.max(0, Math.floor(U.num(v))); }), { class: 'corto', min: 0, 'data-foco': 'flex-pna', 'aria-label': 'Flexibles a pericias sin arma' });
+    const ajuste = (clave, et, foco) => ui.campo(et, ui.numero(p.ajuste[clave], v => S.cambiar(pj => { pj.pericias.ajuste[clave] = U.clamp(Math.round(U.num(v)), -20, 20); }), { class: 'corto', min: -20, max: 20, step: 1, 'data-foco': foco, 'aria-label': et }));
     S.enlaces.push(r => {
       const q = r.pericias;
       m.pa.textContent = q.disponiblesPA; m.pna.textContent = q.disponiblesPNA;
-      m.pad.textContent = `clase ${q.pa} (${q.fuentePA}) + flexibles ${q.flexPA} − ambidestría ${q.comprometidoPA} − anotadas ${q.gastadoPA}`;
-      m.pnad.textContent = `clase ${q.pna} (${q.fuentePNA}) + flexibles ${q.flexPNA} − ambidestría ${q.comprometidoPNA} − anotadas ${q.gastadoPNA}`;
+      m.pad.textContent = `clase ${q.pa} (${q.fuentePA}) + flexibles ${q.flexPA}${q.ajustePA ? ' ' + (q.ajustePA > 0 ? '+' : '−') + ' ajuste manual ' + Math.abs(q.ajustePA) : ''} − ambidestría ${q.comprometidoPA} − anotadas ${q.gastadoPA}`;
+      m.pnad.textContent = `clase ${q.pna} (${q.fuentePNA}) + flexibles ${q.flexPNA}${q.ajustePNA ? ' ' + (q.ajustePNA > 0 ? '+' : '−') + ' ajuste manual ' + Math.abs(q.ajustePNA) : ''} − ambidestría ${q.comprometidoPNA} − anotadas ${q.gastadoPNA}`;
       m.flex.textContent = q.flex; m.libre.textContent = q.flexLibre; m.libre.title = 'Los idiomas aprendidos tienen su propio cupo: no se descuentan aquí';
       m.ambi.textContent = q.ambidestria.gratis ? `Gratis por ${q.ambidestria.origen}` : (q.ambidestria.activa ? `Consume 1 ${q.ambidestria.reserva}` : 'No comprada');
     });
@@ -129,6 +130,8 @@
       h('div', { class: 'rejilla g3' },
         ui.campo('Flexibles a armas', fpa), ui.campo('Flexibles a sin arma', fpna),
         h('div', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Flexibles por INT' }), h('div', { class: 'texto-simple' }, m.flex, ' (sin asignar ', m.libre, ')'))),
+      h('div', { class: 'rejilla g3' }, ajuste('pa', 'Ajuste manual de pericias de arma', 'ajuste-pa'), ajuste('pna', 'Ajuste manual de pericias sin arma', 'ajuste-pna'),
+        h('div', { class: 'campo' }, h('span', { class: 'campo-et', text: 'Para qué sirve' }), h('div', { class: 'texto-simple' }, 'Suma o resta espacios (objetos, DM, reglas de la mesa). Puede ser negativo.'))),
       h('div', { class: 'rejilla g3' },
         ui.campo('Ambidestría', ui.select([{ v: 'no', t: 'No comprada' }, { v: 'PA', t: 'Comprada con 1 PA' }, { v: 'PNA', t: 'Comprada con 1 PNA' }],
           p.ambidestria.comprada ? p.ambidestria.reserva : 'no', v => S.cambiar(pj => { if (v === 'no') pj.pericias.ambidestria.comprada = false; else { pj.pericias.ambidestria.comprada = true; pj.pericias.ambidestria.reserva = v; } }), { 'data-foco': 'ambi' })),

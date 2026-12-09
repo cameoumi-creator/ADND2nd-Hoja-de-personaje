@@ -153,7 +153,7 @@
     const nom = x => (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?');
     const MODOS = { una: 'Una mano', dosmanos: 'Dos manos', dos: 'Dos armas', escudo: 'Arma y escudo', distancia: 'Distancia' };
     const carta = (x, mano) => h('article', { class: 'jg-arma' }, h('strong', { text: nom(x) }), mano ? h('span', { class: 'etiqueta', text: mano }) : estilo(x) ? h('span', { class: 'meta', text: ' · ' + estilo(x) }) : null,
-      h('div', { class: 'jg-rejilla cuatro' }, dato('GAC0', x.gac0), dato('Daño P/M', x.dano.p), dato('Daño G', x.dano.g), dato('RT', x.rt)),
+      h('div', { class: 'jg-rejilla cuatro' }, dato('GAC0', x.gac0), dato('Daño P/M', x.dano.p), dato('Daño G', x.dano.g), dato('TA', x.rt)),
       h('div', { class: 'meta', text: `Crítico ${x.critico}${x.criticoDano && x.criticoDano.p ? ' · si crítico: ' + x.criticoDano.p.texto : ''}` }));
     let cuerpo;
     if (modo && em.buena) {

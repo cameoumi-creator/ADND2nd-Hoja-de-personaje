@@ -14,6 +14,7 @@
     { id: 'arma', plural: 'armas', titulo: 'Armas', nueva: 'Nueva arma' },
     { id: 'escuela', plural: 'escuelas', titulo: 'Escuelas de Espadachín', nueva: 'Nueva escuela' },
     { id: 'arte', plural: 'artes', titulo: 'Artes marciales', nueva: 'Nuevo arte' },
+    { id: 'maniobra', plural: 'maniobras', titulo: 'Maniobras de combate', nueva: 'Nueva maniobra' },
     { id: 'creacion', plural: 'creaciones', titulo: 'Creaciones de Techno', nueva: 'Nueva creación' },
     { id: 'conjuro', plural: 'conjuros', titulo: 'Conjuros', nueva: 'Nuevo conjuro' },
     { id: 'escuelaMagia', plural: 'escuelasMagia', titulo: 'Escuelas de magia', nueva: 'Nueva escuela de magia' },
@@ -36,7 +37,7 @@
   /* Familias: la barra fija deja ver solo una parte de las categorías a la vez. */
   const FAMILIAS = [
     { id: 'personaje', t: 'Personaje', tipos: ['raza', 'variante', 'clase', 'kit', 'deidad', 'idioma'] },
-    { id: 'combate', t: 'Combate', tipos: ['arma', 'armadura', 'escuela', 'arte', 'creacion'] },
+    { id: 'combate', t: 'Combate', tipos: ['arma', 'armadura', 'escuela', 'arte', 'maniobra', 'creacion'] },
     { id: 'magia', t: 'Magia', tipos: ['conjuro', 'escuelaMagia', 'esfera', 'linaje', 'pacto'] },
     { id: 'psionica', t: 'Psiónica', tipos: ['poderPsi', 'disciplinaPsi', 'defensaPsi'] },
     { id: 'opcionales', t: 'Reglas opcionales', tipos: ['dote', 'dotesNacimiento', 'magiaSalvaje'] },
@@ -56,6 +57,7 @@
     kit: S => ({ id: '', nombre: '', clase: (S.reg.clases[0] || {}).id || '', nota: '', habilidades: [], mods: {}, efectos: [], sobreescribe: {}, pericias: {} }),
     deidad: () => ({ id: '', nombre: '', nota: '' }),
     idioma: () => ({ id: '', nombre: '', nota: '' }),
+    maniobra: () => ({ id: '', nombre: '', ingles: '', fuente: '', costo: '', tirada: '', mods: '', efecto: '', enfrentada: false }),
     arma: () => ({ id: '', nombre: '', grupo: 'Otras', tipo: 'cuerpo', dano: 'C', dm: '1d6', dg: '1d6', tam: 'M', peso: 0, crit: '(20)x2', adv: '(18-20)x2', rt: 2, esp: '', costo: '', muni: '', estilos: [] }),
     escuela: () => ({ id: '', nombre: '', tecnicas: A.base.espadachin.niveles.map(() => ({ nombre: '', efecto: '' })) }),
     arte: () => ({ id: '', nombre: '', atk: 1, dano: '1d6', ac: -1, met: '', armas: '', movs: [{ k: 'Golpear 1', nombre: '', efecto: '', ca: 0 }] }),
@@ -144,7 +146,7 @@
       if (tipo === 'raza' && b.elecciones && typeof b.elecciones === 'string') throw new Error('Las elecciones no son JSON válido.');
       const limpio = A.sanear[tipo](b);
       const otro = S.reg[t.plural].find(x => x.id !== limpio.id && String(x.nombre).trim().toLowerCase() === limpio.nombre.toLowerCase() && (tipo !== 'kit' || x.clase === limpio.clase) && (tipo !== 'variante' || x.raza === limpio.raza));
-      if (otro) throw new Error(`Ya existe ${tipo === 'kit' ? 'un kit' : tipo === 'deidad' ? 'una deidad' : tipo === 'arma' ? 'un arma' : tipo === 'variante' ? 'una variante' : tipo === 'idioma' ? 'un idioma' : tipo === 'clase' ? 'una clase' : tipo === 'arte' ? 'un arte' : tipo === 'creacion' ? 'una creación' : tipo === 'conjuro' ? 'un conjuro' : tipo === 'escuelaMagia' ? 'una escuela de magia' : tipo === 'esfera' ? 'una esfera' : tipo === 'linaje' ? 'un linaje' : tipo === 'pacto' ? 'un pacto' : tipo === 'poderPsi' ? 'un poder' : tipo === 'disciplinaPsi' ? 'una disciplina' : tipo === 'defensaPsi' ? 'un modo defensivo' : tipo === 'escuela' ? 'una escuela' : tipo === 'pericia' ? 'una pericia' : tipo === 'armadura' ? 'una armadura' : 'una raza'} con ese nombre.`);
+      if (otro) throw new Error(`Ya existe ${tipo === 'kit' ? 'un kit' : tipo === 'deidad' ? 'una deidad' : tipo === 'arma' ? 'un arma' : tipo === 'variante' ? 'una variante' : tipo === 'idioma' ? 'un idioma' : tipo === 'maniobra' ? 'una maniobra' : tipo === 'clase' ? 'una clase' : tipo === 'arte' ? 'un arte' : tipo === 'creacion' ? 'una creación' : tipo === 'conjuro' ? 'un conjuro' : tipo === 'escuelaMagia' ? 'una escuela de magia' : tipo === 'esfera' ? 'una esfera' : tipo === 'linaje' ? 'un linaje' : tipo === 'pacto' ? 'un pacto' : tipo === 'poderPsi' ? 'un poder' : tipo === 'disciplinaPsi' ? 'una disciplina' : tipo === 'defensaPsi' ? 'un modo defensivo' : tipo === 'escuela' ? 'una escuela' : tipo === 'pericia' ? 'una pericia' : tipo === 'armadura' ? 'una armadura' : 'una raza'} con ese nombre.`);
       if (tipo === 'clase') ['thaco', 'salvaciones', 'xp'].forEach(x => { if (!S.reg.tabla(x, limpio[x])) throw new Error(`Elige una tabla de ${TABLAS[x].toLowerCase()}.`); });
       S.cambiarHb(hb => { const l = hb[t.plural], i = l.findIndex(x => x.id === limpio.id); if (i >= 0) l[i] = limpio; else l.push(limpio); });
       sel = { tipo, id: limpio.id, borrador: U.clon(limpio), lectura: false };
@@ -272,7 +274,7 @@
         h('div', { class: 'rejilla g3' },
           ui.campo('Aplica a', ui.select(bonoTargets, t0, v => { bo.aplica = v === 'arma' || v === 'grupo' ? v + ':' : v; S.render(); }, { 'data-foco': `hb-kb-${i}-t` })),
           t0 === 'grupo' ? ui.campo('Grupo', ui.select(gruposOp, id0, v => { bo.aplica = 'grupo:' + v; S.render(); }, { 'data-foco': `hb-kb-${i}-g` })) : t0 === 'arma' ? ui.campo('Arma', ui.select(armasOp, id0, v => { bo.aplica = 'arma:' + v; S.render(); }, { 'data-foco': `hb-kb-${i}-a` })) : null,
-          ui.campo('Mejora', ui.select([{ v: 'gac0', t: 'GAC0 (golpe)' }, { v: 'dano', t: 'Daño' }, { v: 'rt', t: 'RT (pasos de ataque)' }], bo.stat, v => { bo.stat = v; }, { 'data-foco': `hb-kb-${i}-s` }))),
+          ui.campo('Mejora', ui.select([{ v: 'gac0', t: 'GAC0 (golpe)' }, { v: 'dano', t: 'Daño' }, { v: 'rt', t: 'TA (pasos de ataque)' }], bo.stat, v => { bo.stat = v; }, { 'data-foco': `hb-kb-${i}-s` }))),
         h('div', { class: 'rejilla g5' }, num('valor', 'Valor inicial'), num('desde', 'Desde el nivel', { min: 1 }), num('cada', 'Crece cada N niveles (0 = fijo)', { min: 0 }), num('paso', 'Cuánto crece', { step: 1 }), num('tope', 'Tope (0 = sin tope)', { min: 0 })),
         prev, quitar(r.bonos, i, `hb-kb-${i}-q`));
     });
@@ -321,6 +323,14 @@
     ];
   }
 
+  function formManiobra(S, b) {
+    const t = (k, et, foco, rows) => ui.campo(et, rows ? ui.area(b[k] || '', v => { b[k] = v; }, { rows, 'data-foco': foco }) : ui.texto(b[k] || '', v => { b[k] = v; }, { 'data-foco': foco }));
+    return [h('div', { class: 'rejilla g3' }, nombreCampo(b), t('ingles', 'Nombre en inglés', 'hb-mn-ing'), t('fuente', 'Fuente', 'hb-mn-fte')),
+      t('costo', 'Costo (qué gasta de la ronda)', 'hb-mn-costo'),
+      t('tirada', 'Tirada', 'hb-mn-tirada', 2), t('mods', 'Bonos y penalizadores', 'hb-mn-mods', 3), t('efecto', 'Efecto', 'hb-mn-efecto', 3),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: b.enfrentada ? true : null, onchange: e => { b.enfrentada = e.target.checked; }, 'data-foco': 'hb-mn-enf' }), ' Se resuelve con tirada enfrentada'),
+      h('p', { class: 'ayuda', text: 'Aparece en Consulta → Reglas → Maniobras de combate. Es solo de consulta: no cambia las reglas de la hoja.' })];
+  }
   function formIdioma(S, b) { return [h('div', { class: 'rejilla g3' }, nombreCampo(b)), notaCampo(b, 'Notas (quién lo habla, escritura…)')]; }
 
   /* Idiomas nativos de una raza homebrew: se eligen de tu lista de idiomas (base + propios). */
@@ -344,8 +354,8 @@
         ui.campo('Tamaño', ui.select(['P', 'L', 'M', 'G'].map(v => ({ v, t: v })), b.tam || 'M', v => { b.tam = v; }, { 'data-foco': 'hb-a-tam' }))),
       h('div', { class: 'rejilla g4' }, txt('crit', 'Crítico (ej. (19-20)x2)'), txt('adv', 'Crítico con especialista'), txt('costo', 'Costo (ej. 15 mo)'), txt('peso', 'Peso (kg)')),
       h('div', { class: 'rejilla g3' },
-        ui.campo('RT base (ataques por round)', ui.select(Array.from({ length: 12 }, (_, i) => ({ v: String(i + 1), t: A.reglas.armas.rtEtiqueta(i + 1) + (i === 1 ? ' (lo normal)' : '') })), String(Math.max(1, Math.min(12, Math.round(U.num(b.rt)) || 2))), v => { b.rt = Number(v); }, { 'data-foco': 'hb-a-rt' })),
-        b.techRt ? ui.campo('Bono de RT del Techno', h('output', { class: 'fijo', text: '+' + b.techRt + ' (se suma aparte del RT base)' })) : null),
+        ui.campo('TA base (ataques por round)', ui.select(Array.from({ length: 12 }, (_, i) => ({ v: String(i + 1), t: A.reglas.armas.rtEtiqueta(i + 1) + (i === 1 ? ' (lo normal)' : '') })), String(Math.max(1, Math.min(12, Math.round(U.num(b.rt)) || 2))), v => { b.rt = Number(v); }, { 'data-foco': 'hb-a-rt' })),
+        b.techRt ? ui.campo('Bono de TA del Techno', h('output', { class: 'fijo', text: '+' + b.techRt + ' (se suma aparte de la TA base)' })) : null),
       opc.sinEscudo ? null : h('div', { class: 'rejilla g3' },
         ui.campo('¿Es un escudo?', ui.select([{ v: 'no', t: 'No' }, { v: 'si', t: 'Sí (arma-escudo)' }], b.escudo ? 'si' : 'no', v => { b.escudo = v === 'si' ? (b.escudo || { ca: 0, bloqueos: 0 }) : undefined; if (v === 'si') b.grupo = 'Escudos'; S.render(); }, { 'data-foco': 'hb-a-esc' })),
         b.escudo ? ui.campo('Ajuste de CA vs. escudo medio (−1 más chico, +1 más grande)', ui.numero(b.escudo.ca || 0, v => { b.escudo.ca = U.num(v); }, { step: 1, 'data-foco': 'hb-a-esc-ca' })) : null,
@@ -385,7 +395,7 @@
         ui.campo('Modificador de CA (0 a −6)', ui.numero(b.ac, v => { b.ac = U.num(v); }, { max: 0, min: -6, step: 1, 'data-foco': 'hb-am-ac' })),
         ui.campo('Método de pelea', ui.texto(b.met || '', v => { b.met = v; }, { 'data-foco': 'hb-am-met' })),
         ui.campo('Armas que usa', ui.texto(b.armas || '', v => { b.armas = v; }, { 'data-foco': 'hb-am-armas' }))),
-      h('p', { class: 'ayuda', text: 'Los ataques extra suman al RT de su ataque desarmado (1/1 con 1 ataque, 3/3 con 3). La clave del movimiento termina en un número: Candado 1 se aprende antes que Candado 2. Un movimiento con CA negativa funciona solo sin armadura y se suma aparte del bono del arte.' }),
+      h('p', { class: 'ayuda', text: 'Los ataques extra suman a la TA de su ataque desarmado (1/1 con 1 ataque, 3/3 con 3). La clave del movimiento termina en un número: Candado 1 se aprende antes que Candado 2. Un movimiento con CA negativa funciona solo sin armadura y se suma aparte del bono del arte.' }),
       filas,
       h('div', { class: 'fila-edit' },
         ui.select([{ v: '', t: 'Agregar un movimiento existente…' }].concat(['Bloqueo', 'Candado', 'Mov', 'Patada', 'Golpear', 'Empujar', 'Arrojar', 'Vital', 'Arma', 'Mental'].map(g => ({
@@ -668,7 +678,7 @@
       ui.area(b.mitTxt, v => { b.mitTxt = v; }, { rows: 8, class: 'codigo', 'data-foco': 'hb-dn-mit', spellcheck: 'false', 'aria-label': 'Mitologías de ascendencia' })];
   }
 
-  const formularios = { dote: formDote, dotesNacimiento: formDotesNacimiento, magiaSalvaje: formMagiaSalvaje, raza: formRaza, clase: formClase, kit: formKit, deidad: formDeidad, esfera: formEsfera, idioma: formIdioma, arma: formArma, armadura: formArmadura, objetoTienda: formObjetoTienda, pericia: formPericia, escuela: formEscuela, arte: formArte, creacion: formCreacion, conjuro: formConjuro, escuelaMagia: formEscuelaMagia, linaje: formLinaje, pacto: formPacto, poderPsi: formPoderPsi, disciplinaPsi: formDisciplinaPsi, defensaPsi: formDefensaPsi, variante: formVariante, tabla: formTabla };
+  const formularios = { dote: formDote, dotesNacimiento: formDotesNacimiento, magiaSalvaje: formMagiaSalvaje, raza: formRaza, clase: formClase, kit: formKit, deidad: formDeidad, esfera: formEsfera, idioma: formIdioma, maniobra: formManiobra, arma: formArma, armadura: formArmadura, objetoTienda: formObjetoTienda, pericia: formPericia, escuela: formEscuela, arte: formArte, creacion: formCreacion, conjuro: formConjuro, escuelaMagia: formEscuelaMagia, linaje: formLinaje, pacto: formPacto, poderPsi: formPoderPsi, disciplinaPsi: formDisciplinaPsi, defensaPsi: formDefensaPsi, variante: formVariante, tabla: formTabla };
 
   /* ---------------------------------------------------------------- listas y panel */
   function lista(S, t) {
@@ -749,7 +759,7 @@
           try {
             const nuevo = A.sanear.paquete(JSON.parse(json.value));
             if (!confirm('Esto reemplaza toda tu biblioteca homebrew. ¿Continuar?')) return;
-            S.cambiarHb(hb => { hb.razas = nuevo.razas; hb.clases = nuevo.clases; hb.kits = nuevo.kits; hb.deidades = nuevo.deidades; hb.armas = nuevo.armas; hb.armaduras = nuevo.armaduras; hb.pericias = nuevo.pericias; hb.escuelas = nuevo.escuelas; hb.artes = nuevo.artes; hb.creaciones = nuevo.creaciones; hb.conjuros = nuevo.conjuros; hb.escuelasMagia = nuevo.escuelasMagia; hb.esferas = nuevo.esferas; hb.linajes = nuevo.linajes; hb.pactos = nuevo.pactos; hb.poderesPsi = nuevo.poderesPsi; hb.disciplinasPsi = nuevo.disciplinasPsi; hb.defensasPsi = nuevo.defensasPsi; hb.magiaSalvaje = nuevo.magiaSalvaje; hb.dotes = nuevo.dotes; hb.dotesNacimiento = nuevo.dotesNacimiento; hb.objetosTienda = nuevo.objetosTienda; hb.variantes = nuevo.variantes; hb.idiomas = nuevo.idiomas; hb.tablas = nuevo.tablas; });
+            S.cambiarHb(hb => { hb.razas = nuevo.razas; hb.clases = nuevo.clases; hb.kits = nuevo.kits; hb.deidades = nuevo.deidades; hb.armas = nuevo.armas; hb.armaduras = nuevo.armaduras; hb.pericias = nuevo.pericias; hb.escuelas = nuevo.escuelas; hb.artes = nuevo.artes; hb.creaciones = nuevo.creaciones; hb.conjuros = nuevo.conjuros; hb.escuelasMagia = nuevo.escuelasMagia; hb.esferas = nuevo.esferas; hb.linajes = nuevo.linajes; hb.pactos = nuevo.pactos; hb.poderesPsi = nuevo.poderesPsi; hb.disciplinasPsi = nuevo.disciplinasPsi; hb.defensasPsi = nuevo.defensasPsi; hb.magiaSalvaje = nuevo.magiaSalvaje; hb.dotes = nuevo.dotes; hb.dotesNacimiento = nuevo.dotesNacimiento; hb.objetosTienda = nuevo.objetosTienda; hb.variantes = nuevo.variantes; hb.idiomas = nuevo.idiomas; hb.maniobras = nuevo.maniobras; hb.tablas = nuevo.tablas; });
             sel = null; S.render(); S.aviso('Biblioteca reemplazada.');
           } catch (e) { msg.textContent = 'No es JSON válido: ' + e.message; }
         }), msg));

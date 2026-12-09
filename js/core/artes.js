@@ -3,7 +3,7 @@
    - Los movimientos se aprenden en orden dentro de su grupo (Candado 1 antes que Candado 2); quitar uno quita los siguientes del grupo.
    - CA: solo cuenta el mejor modificador entre tus artes (no se suman) y solo sin armadura o con peto ligero.
      Piel de acero (−2) es aparte y solo sin armadura; la hace valer R.armadura.
-   - Cada arte conocida da un ataque desarmado en la pestaña Armas (arma "am:<arte>"), con RT 1/1 más sus ataques extra. */
+   - Cada arte conocida da un ataque desarmado en la pestaña Armas (arma "am:<arte>"), con TA 1/1 más sus ataques extra. */
 (function (A) {
   'use strict';
   const R = A.reglas, num = A.util.num;

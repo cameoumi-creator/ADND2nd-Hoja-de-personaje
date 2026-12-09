@@ -78,7 +78,7 @@
     if ((r.grupos || []).length) out.push(lin('Grupos gratis', r.grupos.join(', ')));
     if ((r.esp || []).length || (r.espGrupo || []).length) out.push(lin('Especialización gratis', [...(r.esp || []).map(e => `${na(e.id)} (${e.n})`), ...(r.espGrupo || []).map(e => `grupo ${e.grupo} (${e.n})`)].join(', ')));
     if ((r.noArmas || []).length) out.push(lin('Pericias sin arma gratis', r.noArmas.map(e => `${(S.reg.pericia(e.id) || { nombre: e.id }).nombre}${e.mejoras ? ' +' + e.mejoras : ''}`).join(', ')));
-    if ((r.bonos || []).length) out.push(lin('Bonos de arma', r.bonos.map(b => `${K.etiquetaAplica(b.aplica, nombres)}: ${{ gac0: 'GAC0', dano: 'daño', rt: 'RT' }[b.stat]} ${b.valor >= 0 ? '+' : ''}${b.valor}${b.cada ? `, ${b.paso >= 0 ? '+' : ''}${b.paso} cada ${b.cada} niveles` : ''}${b.desde > 1 ? ` desde el nivel ${b.desde}` : ''}${b.tope ? `, tope ${b.tope}` : ''}`).join(' · ')));
+    if ((r.bonos || []).length) out.push(lin('Bonos de arma', r.bonos.map(b => `${K.etiquetaAplica(b.aplica, nombres)}: ${{ gac0: 'GAC0', dano: 'daño', rt: 'TA' }[b.stat]} ${b.valor >= 0 ? '+' : ''}${b.valor}${b.cada ? `, ${b.paso >= 0 ? '+' : ''}${b.paso} cada ${b.cada} niveles` : ''}${b.desde > 1 ? ` desde el nivel ${b.desde}` : ''}${b.tope ? `, tope ${b.tope}` : ''}`).join(' · ')));
     return out;
   };
   D.kit = (S, k) => [...regalosTxt(S, k.regalos), lin('Clase', (S.reg.clase(k.clase) || {}).nombre || k.clase), lin('Ajustes a características', modsTxt(k.mods)), parrafo(k.nota),
@@ -91,11 +91,77 @@
   D.pericia = (S, p) => [lin('Costo', p.costo + ' espacio(s)'), lin('Característica', p.car ? `${p.car}${p.mod ? ' ' + signo(p.mod) : ''}` : ''), lin('Categorías', (p.cats || []).map(c => A.base.categoriasPericias[c] || c).join(', ')), lin('En inglés', p.ingles && p.ingles !== p.nombre ? p.ingles : ''),
     lin('Fuente', p.fuente), parrafo(p.descripcion || p.nota)];
   D.arma = (S, a) => [lin('Grupo', a.grupo), lin('Tipo', a.tipo === 'cuerpo' ? 'Cuerpo a cuerpo' : a.tipo), lin('Daño contra tamaño M o menor', a.dm), lin('Daño contra tamaño G', a.dg), lin('Clase de daño', a.dano), lin('Tamaño', a.tam), lin('Peso', a.peso), lin('Crítico', a.crit), lin('Crítico con ventaja', a.adv),
-    lin('Ritmo de ataque (RT)', a.rt), lin('Especial', a.esp), lin('Costo', a.costo), lin('Munición', a.muni)];
+    lin('Tasa de Ataques (TA)', a.rt), lin('Especial', a.esp), lin('Costo', a.costo), lin('Munición', a.muni)];
   D.armadura = (S, a) => [lin('Clase', a.clase), lin('Cuerpo completo', a.completa), lin('Torso', a.torso), lin('Ambos brazos', a.brazos2), lin('Un brazo', a.brazo1), lin('Ambas piernas', a.piernas2), lin('Una pierna', a.pierna1)];
   D.arte = (S, a) => [lin('Ataques', a.atk), lin('Daño', a.dano), lin('Clase de armadura del ataque', a.ac), lin('Método', a.met), lin('Armas', a.armas),
     (a.movs || []).length ? h('ul', { class: 'cj-lista' }, a.movs.map(m => h('li', {}, h('strong', { text: `${m.k}: ${m.nombre}. ` }), m.efecto))) : null];
   D.escuela = (S, e) => [h('ul', { class: 'cj-lista' }, (e.tecnicas || []).map((t, i) => h('li', {}, h('strong', { text: `${A.base.espadachin.titulos[i] || 'Rango ' + (i + 1)}: ${t.nombre}. ` }), t.efecto)))];
+  D.bribon = (S, x) => {
+    const T = A.base.tecnicas.bribon, H = T.habilidades.map(q => q[1]);
+    if (x.k === 'base') return [parrafo('Porcentajes de partida en nivel 1, antes de ajustes de raza, DES y armadura.'), tabla(['Habilidad', 'Ladrón', 'Bardo'], T.habilidades.map(([k, n]) => ({ celdas: [n, (T.baseLadron[k] || 0) + '%', T.baseBardo[k] !== undefined ? T.baseBardo[k] + '%' : '—'] })))];
+    if (x.k === 'raza') return [parrafo('Puntos que suma o resta la raza a cada habilidad.'), tabla(['Raza'].concat(H), Object.keys(T.raza).map(r => ({ celdas: [(S.reg.raza(r) || { nombre: r }).nombre].concat(T.raza[r].map(v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))) })))];
+    if (x.k === 'des') return [parrafo('Ajuste por Destreza a las cinco primeras habilidades.'), tabla(['DES'].concat(H.slice(0, 5)), Object.keys(T.des).map(d => ({ celdas: [d].concat(T.des[d].map(v => ((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v)))) })))];
+    if (x.k === 'armadura') return [parrafo('Ajuste por la armadura que lleva el personaje.'), tabla(['Armadura'].concat(H), Object.keys(T.armadura).map(r => ({ celdas: [r].concat(T.armadura[r].map(v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))) })))];
+    const AV = T.avanzadas.map(q => q[1]);
+    return [parrafo('Habilidades avanzadas: porcentaje base y ajustes.'), tabla(['Habilidad', 'Base'], T.avanzadas.map(([k, n, b]) => ({ celdas: [n, b + '%'] }))),
+      subtitulo('Ajuste por raza'), tabla(['Raza'].concat(AV), Object.keys(T.avanzadasRaza).map(r => ({ celdas: [(S.reg.raza(r) || { nombre: r }).nombre].concat(T.avanzadasRaza[r].map(v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))) }))),
+      subtitulo('Ajuste por armadura'), tabla(['Armadura'].concat(AV.slice(0, 3)), Object.keys(T.avanzadasArmadura).map(r => ({ celdas: [r].concat(T.avanzadasArmadura[r].map(v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))) })))];
+  };
+  D.techno = (S, x) => {
+    const T = A.base.techno;
+    if (x.k === 'elem') return [parrafo('Elementos que el techno puede usar, con el nivel al que los obtiene.'), tabla(['Nivel', 'Elemento', 'Salvación'], A.base.technoElementos.map(e => ({ celdas: [String(e.nivel), e.nombre, e.salv] })))];
+    return [tabla(['Nivel', 'Daño', 'Proyectil', 'Área', 'TA', 'Armas', 'Montura'], T.dano.map((d, i) => i ? ({ celdas: [String(i), d, T.proy[i], T.area[i], String(T.rt[i]), String(T.arm[i]), T.montura[i]] }) : null).filter(Boolean))];
+  };
+  D.enfrentada = (S, x) => x.k === 'corta'
+    ? [parrafo('Ambos tiran 1d20 buscando superar su umbral: sacar igual o menos que la característica (en atributos) o igual o más que GAC0 − 10 (en parada o choque de armas). Si solo uno acierta, gana; si ambos fallan, quedan en tablas. Si ambos aciertan, gana el mayor margen: puntuación − dado en característica, o dado − (GAC0 − 10) en GAC0. Un empate de margen lo gana la mejor estadística base (mayor característica o menor GAC0); si es igual, se repite. Los críticos naturales vencen a los éxitos normales y las pifias fallan siempre.')]
+    : [parrafo('Cuando dos personajes compiten directamente, ya sea midiendo una característica (Fuerza, Destreza…) o chocando sus armas con el GAC0 (como en una parada), cada uno tira 1d20 y se comparan sus márgenes de éxito.'),
+      subtitulo('1. Umbral de éxito'),
+      lin('Característica', 'Éxito si el dado es igual o menor que la puntuación.'),
+      lin('GAC0 (parada o choque de armas)', 'Éxito si el dado es igual o mayor que GAC0 − 10, el número que se necesita para impactar una CA 10. El GAC0 ya incluye los bonos de arma y estilo.'),
+      subtitulo('2. Resolución'),
+      lin('Solo uno tiene éxito', 'Gana automáticamente.'),
+      lin('Ambos fallan', 'Nadie se impone: el forcejeo continúa, o la parada o el ataque no llega a concretarse.'),
+      lin('Ambos tienen éxito', 'Gana el mayor margen. Margen en característica = puntuación − dado. Margen en GAC0 = dado − (GAC0 − 10). El bono por diferencia ya está dentro del margen: no se suma nada aparte. Es lo mismo que darle a quien tiene el mejor GAC0 un bono a su dado igual a la diferencia entre ambos.'),
+      lin('Empate de margen', 'Gana quien tenga la mejor estadística base (mayor característica o menor GAC0). Si también son iguales, se repite la tirada.'),
+      lin('Críticos', 'Un 1 natural en característica, o un 20 natural en GAC0, es éxito crítico y vence a cualquier éxito normal; si ambos sacan crítico, se comparan los márgenes. Un 20 natural en característica, o un 1 natural en GAC0, es fallo automático.'),
+      subtitulo('Ejemplo: parada con GAC0'),
+      parrafo('El atacante (GAC0 18) lanza un tajo y el defensor (GAC0 15) intenta pararlo. Para superar el umbral, el atacante necesita 8 o más (18 − 10) y el defensor 5 o más (15 − 10). El atacante saca 12 (margen 4) y el defensor saca 10 (margen 5). Ambos aciertan y gana el defensor, que desvía el golpe. Ante ese 12, el defensor empata con un 9 (margen 4) y gana el desempate por su mejor GAC0; con un 10 o más gana por margen.'),
+      subtitulo('Ejemplo: característica'),
+      parrafo('Fuerza 12 contra Fuerza 10. El primero saca 9 (margen 12 − 9 = 3) y el segundo saca 8 (margen 10 − 8 = 2). Ambos aciertan y gana el primero por margen. Si el primero saca 12 (margen 0) y el segundo 8 (margen 2), gana el segundo.')];
+  D.maniobraCombate = (S, m) => [lin('Nombre en inglés', m.ingles), lin('Fuente', m.fuente), lin('Costo', m.costo), lin('Tirada', m.tirada), lin('Bonos y penalizadores', m.mods), lin('Efecto', m.efecto),
+    m.enfrentada ? lin('Se resuelve con', 'Tirada enfrentada (ver Reglas → Tirada enfrentada).') : null,
+    parrafo('Tabla de consulta: no cambia las reglas de la ficha. Las fuentes están como las anotó la mesa. Donde falta un número, lo define el DM.')];
+  D.maniobra = (S, m) => [lin('Tipo', m.tipo), lin('Efecto', m.efecto), m.ca ? lin('Clase de armadura', m.ca + (m.sinArmadura ? ' (sin armadura)' : '')) : null,
+    lin('Artes que la enseñan', m.artes.join(', ') || '—')];
+  D.estiloPelea = (S, x) => {
+    const e = A.base.armas.estilos[x.k];
+    return [parrafo(e.resumen), subtitulo('Casillas'), h('ol', { class: 'cj-lista' }, e.niveles.map((n, i) => h('li', {}, h('strong', { text: `Casilla ${i + 1}: ` }), n.desc))),
+      lin('Casillas máximas', e.max || 4),
+      (e.maniobras || []).length ? [subtitulo('Maniobras'), h('dl', { class: 'glosario' }, e.maniobras.flatMap(([t, d]) => [h('dt', { text: t }), h('dd', { text: d })]))] : null,
+      parrafo('Cada casilla cuesta 1 PA y se compra en orden, una cada 3 niveles de personaje (3, 6, 9, 12, 15…). Un estilo fuera de la lista de tu categoría cuesta 1 PA más.')];
+  };
+  D.reglaArmas = (S, r) => ({
+    tamano: () => [parrafo('El tamaño del arma comparado con tu personaje decide cómo se empuña.'), lin('Ligeras', 'Se usan solo a una mano y no tienen penalización en la mano no hábil.'), lin('Medianas', 'Se usan a una mano, pero solo en la mano hábil: son más pesadas y requieren más control.'),
+      lin('Grandes', 'Solo a dos manos. Suman un bono de daño igual a la mitad (hacia arriba) del bono de daño por FUE, mínimo 1.'), lin('Sutiles', 'Pueden usar la DES para golpear; generalmente son ligeras.'), lin('Mórbidas', 'Su daño mínimo es mayor que 1.'),
+      lin('Versátiles', 'Se usan a una o dos manos; a dos manos aplican el bono de FUE de las grandes.'), lin('Alto crítico', 'Su crítico es más accesible o hace más daño.'), lin('Frágiles', 'Se rompen con más facilidad.')],
+    criticos: () => [parrafo('Un crítico es un golpe que hace mucho más daño. Las hojas tienen crítico x2, las hachas x3, las flechas x3 y las armas de asta x4; algunas armas tienen valores propios.'), lin('x2', 'Un dado de daño completo + 1 dado tirado + otras bonificaciones.'), lin('x3', 'Un dado de daño completo + 2 dados tirados + otras bonificaciones.'), lin('x4', 'Un dado de daño completo + 3 dados tirados + otras bonificaciones.'), parrafo('El primer dado sale siempre al máximo; los demás se tiran.')],
+    espec: () => [parrafo('Cada casilla de especialización cuesta 1 PA y solo se compra una cada tres niveles de personaje: la 1.ª a nivel 3, la 2.ª a 6, la 3.ª a 9, la 4.ª a 12 y la 5.ª a 15.'),
+      subtitulo('Armas de melé'), tabla(['Casilla', 'GAC0', 'Daño', 'Efecto'], [['1.ª', '−1', '+2', '+1 a la TA'], ['2.ª', '−2', '+1', '—'], ['3.ª', '—', '—', 'El crítico baja 2 puntos'], ['4.ª', '—', '—', '+1 a la TA; el dado de daño pasa al siguiente'], ['5.ª', '—', '—', '+4 a maniobras']].map(c => ({ celdas: c }))),
+      subtitulo('Armas a distancia'), tabla(['Casilla', 'GAC0', 'Rango', 'Efecto'], [['1.ª', '−1', '+10', '+1 a la TA'], ['2.ª', '−2', '+10', '—'], ['3.ª', '—', '—', 'El crítico baja 2 puntos'], ['4.ª', '—', '—', '+1 a la TA; el dado de daño pasa al siguiente'], ['5.ª', '—', '—', '+4 a maniobras']].map(c => ({ celdas: c }))),
+      subtitulo('Máximo por categoría'), tabla(['Categoría', 'Especializaciones'], [['Guerrero', '5'], ['Otros luchadores', '4'], ['Sacerdote', '2'], ['Bribón', '1'], ['Psiónico', '1'], ['Hechicero', '0']].map(c => ({ celdas: c })))],
+    estilosCat: () => [tabla(['Categoría', 'Estilos permitidos'], [['Luchadores', 'Todos'], ['Bribones', 'Arma a una mano, dos armas, armas a distancia'], ['Magos', 'Arma a una mano, arma a dos manos'], ['Sacerdotes', 'Arma a una mano, arma-escudo, arma a dos manos']].map(c => ({ celdas: c }))),
+      parrafo('Un estilo que no está en la lista de tu categoría cuesta 1 PA adicional. Cada casilla cuesta 1 PA y solo se compra a niveles 3, 6, 9, 12, 15…')],
+    dosArmas: () => [parrafo('Cada mano penaliza según el arma que lleva. Mano buena: 2, y 2 más si el arma es mediana. Mano mala: 4, y 2 más si es mediana y no sutil (una sutil cuenta como ligera).'),
+      tabla(['Armas', 'Mano buena', 'Mano mala'], [['Dos ligeras', '2', '4'], ['Dos sutiles medianas', '4', '4'], ['Mediana pesada (buena) y ligera (mala)', '4', '4'], ['Dos medianas pesadas', '4', '6']].map(c => ({ celdas: c }))),
+      parrafo('La penalización se reduce con: ambidestría (2), ajuste de reacción de DES, 2 por cada casilla del estilo Dos armas y los bonos del DM. Se quita primero a la mano mala hasta igualar a la buena, luego a la buena hasta 0, y al final lo que quede a la mala.'),
+      lin('3.ª casilla o más', 'Con la penalización en 0: Golpe Doble y Parreo Doble.'), lin('4.ª casilla o más', 'Rondas individuales por mano: sacar un 1 no te quita la ronda de la otra mano.'),
+      lin('Clases', 'Ladrón: ambidestría y una casilla gratis. Ranger: ambidestría, una ambidestría extra y una casilla gratis. Monje: su ambidestría vale solo para ataques desarmados.')],
+    rt: () => [parrafo('La TA es la cantidad de ataques en dos rondas seguidas: el primer número son los ataques de la primera ronda y el segundo los de la segunda (2/1 = 2 ataques y luego 1).'),
+      parrafo('Con dos armas o arma y escudo, cada número es una mano: con 2/1, en la primera ronda pegas 2 con la mano buena y 1 con la mala, y en la segunda al revés. Con dos manos o con una sola arma se toma el número de la mano buena.')],
+    escudo: () => [parrafo('El escudo es un arma: hace daño y tiene su propia TA. Se golpea con él con la misma regla de penalización que con dos armas (escudo en la mano mala; pequeño y rodela cuentan como ligeros, medio y corporal como medianos).'),
+      lin('Escudo medio', 'Es la medida: 2 de CA y tantos bloqueos como casillas del estilo.'), lin('Rodela y escudo pequeño', '1 punto menos de CA y 1 bloqueo más.'), lin('Escudo corporal', '1 punto más de CA y 1 bloqueo menos.'),
+      lin('Parry', 'Al bloquear con el escudo tienes +2 en la tirada de bloqueo (solo al bloquear).'), lin('Casillas del estilo', 'Compran bloqueos; no quitan penalización al golpear. Los ataques de nivel y de especialización pueden golpear y bloquear; los de las casillas del estilo solo bloquean.')]
+  }[r.k] || (() => []))();
   D.idioma = (S, x) => [parrafo(x.nota) || lin('Idioma', x.nombre)];
   D.deidad = (S, d) => {
     const esf = ids => (ids || []).map(i => (A.reglas.conjuros ? A.reglas.conjuros.nombreEsfera(i) : i)).join(', ');
@@ -156,6 +222,8 @@
     ]),
     C('idiomas', 'Personaje', 'Idiomas', 'idioma', S => S.reg.idiomas.map(x => stdItem(x)), D.idioma),
     C('deidades', 'Personaje', 'Deidades', 'deidad', S => S.reg.deidades.map(x => stdItem(x)), D.deidad),
+    C('bribon', 'Personaje', 'Habilidades de bribón', null, () => [['base', 'Porcentajes base (ladrón y bardo)', 'nivel 1'], ['raza', 'Ajustes por raza', 'las 8 habilidades'], ['des', 'Ajustes por Destreza', 'las 5 primeras habilidades'], ['armadura', 'Ajustes por armadura', 'sin armadura a pesada'], ['avanzadas', 'Habilidades avanzadas', 'base, raza y armadura']].map(([k, n, sub]) => ({ id: k, nombre: n, sub, origen: 'base', data: { k } })), D.bribon),
+    C('techno', 'Personaje', 'Techno', null, () => [{ id: 'prog', nombre: 'Progresión del techno por nivel', sub: 'daño, proyectil, área, TA, armas, montura', origen: 'base', data: { k: 'prog' } }, { id: 'elem', nombre: 'Elementos', sub: 'nivel y salvación', origen: 'base', data: { k: 'elem' } }], D.techno),
     C('tienda', 'Equipo', 'Tienda (precios)', null, S => S.reg.tienda().map(x => ({ id: x.id, nombre: x.nombre, sub: `${x.categoria} · ${x.coste}`, origen: x.origen || 'base', data: x })), D.tienda, [
       { k: 'cat', et: 'Categoría', op: () => [{ v: '', t: 'Todas las categorías' }].concat((A.base.tienda.categorias || []).map(c => ({ v: c, t: c }))), ok: (it, v) => it.data.categoria === v }
     ], { tipoHbDe: it => (it.origen === 'homebrew' ? (it.data.categoria === 'Armas' ? 'arma' : it.data.categoria === 'Armaduras' ? 'armadura' : 'objetoTienda') : null), idHbDe: it => it.data.idHb || it.id }),
@@ -164,6 +232,17 @@
     ]),
     C('armaduras', 'Combate', 'Armaduras', 'armadura', S => S.reg.armaduras.map(x => stdItem(x, x.clase)), D.armadura),
     C('artes', 'Combate', 'Artes marciales', 'arte', S => S.reg.artes.map(x => stdItem(x)), D.arte),
+    C('maniobras', 'Combate', 'Maniobras de artes marciales', null, S => {
+      const mapa = new Map();
+      (A.base.artesMovs || []).forEach(m => mapa.set(m.k, Object.assign({}, m, { tipo: m.k.replace(/\s*\d+\s*$/, ''), artes: [] })));
+      S.reg.artes.forEach(a => (a.movs || []).forEach(m => { const e = mapa.get(m.k) || mapa.set(m.k, Object.assign({}, m, { tipo: m.k.replace(/\s*\d+\s*$/, ''), artes: [] })).get(m.k); if (!e.artes.includes(a.nombre)) e.artes.push(a.nombre); }));
+      return [...mapa.values()].map(m => ({ id: m.k, nombre: `${m.k}: ${m.nombre}`, sub: m.efecto, origen: 'base', buscar: m.efecto + ' ' + m.artes.join(' '), data: m }));
+    }, D.maniobra, [
+      { k: 'tipo', et: 'Tipo', op: S => { const t = new Set(); S.reg.artes.forEach(a => (a.movs || []).forEach(m => t.add(m.k.replace(/\s*\d+\s*$/, '')))); return [{ v: '', t: 'Todos los tipos' }].concat([...t].map(v => ({ v, t: v }))); }, ok: (it, v) => it.data.tipo === v },
+      { k: 'arte', et: 'Arte marcial', op: S => [{ v: '', t: 'Todas las artes' }].concat(S.reg.artes.map(a => ({ v: a.nombre, t: a.nombre }))), ok: (it, v) => it.data.artes.includes(v) }
+    ]),
+    C('estilosPelea', 'Combate', 'Estilos de pelea', null, () => A.base.armas.ordenEstilos.map(k => ({ id: k, nombre: A.base.armas.estilos[k].nombre, sub: `${A.base.armas.estilos[k].max || 4} casillas`, origen: 'base', buscar: (A.base.armas.estilos[k].niveles || []).map(n => n.desc).join(' ') + ' ' + (A.base.armas.estilos[k].resumen || ''), data: { k } })), D.estiloPelea),
+    C('reglasArmas', 'Combate', 'Reglas de armas', null, () => [['tamano', 'Tamaño y empuñadura de las armas', 'ligeras, medianas, grandes, versátiles'], ['criticos', 'Críticos', 'x2, x3, x4'], ['espec', 'Especialización en armas', 'casillas, bonos y máximo por categoría'], ['estilosCat', 'Estilos por categoría', 'qué estilos puede tomar cada clase'], ['dosArmas', 'Dos armas: penalización', 'por mano, reducciones'], ['rt', 'TA (Tasa de Ataques): ataques por ronda y por mano', 'ronda 1 y ronda 2'], ['escudo', 'Arma y escudo', 'escudos, bloqueos, parry']].map(([k, n, sub]) => ({ id: k, nombre: n, sub, origen: 'base', data: { k } })), D.reglaArmas),
     C('escuelas', 'Combate', 'Escuelas de espadachín', 'escuela', S => S.reg.escuelas.map(x => stdItem(x)), D.escuela),
     C('dotes', 'Reglas opcionales', 'Dotes', 'dote', S => S.reg.dotes.map(x => stdItem(x, `${A.base.dotes.grupos[x.grupo] || x.grupo} · coste ${x.coste}`)), D.dote, [
       { k: 'grupo', et: 'Grupo', op: () => [{ v: '', t: 'Todos los grupos' }].concat(Object.entries(A.base.dotes.grupos).map(([v, t]) => ({ v, t }))), ok: (it, v) => it.data.grupo === v },
@@ -171,6 +250,10 @@
     ]),
     C('dotesNac', 'Reglas opcionales', 'Dotes de nacimiento', 'dotesNacimiento', S => S.reg.dotesNacimiento.flatMap(t => t.filas.map(f => ({ id: t.id + '|' + f.id, nombre: f.nombre, sub: `d100 ${f.desde === f.hasta ? f.desde : f.desde + '–' + f.hasta}`, origen: t.origen || 'base', data: { fila: f, tabla: t } }))), D.nacFila, [], { idHbDe: it => it.data.tabla.id }),
     C('mitologias', 'Reglas opcionales', 'Mitologías de ascendencia', 'dotesNacimiento', S => S.reg.dotesNacimiento.flatMap(t => t.mitologias.map(m => ({ id: t.id + '|' + m.id, nombre: m.nombre, sub: `d100 ${m.desde}–${m.hasta} · ${m.dioses.length} dioses`, origen: t.origen || 'base', data: { mit: m, tabla: t } }))), D.mitologia, [], { idHbDe: it => it.data.tabla.id }),
+    C('enfrentadas', 'Reglas', 'Tiradas enfrentadas', null, () => [{ id: 'larga', nombre: 'Tirada enfrentada (características y GAC0)', sub: 'regla completa y ejemplos', origen: 'base', buscar: 'parada parry fuerza destreza margen umbral crítico pifia', data: { k: 'larga' } }, { id: 'corta', nombre: 'Tirada enfrentada: versión corta', sub: 'para la pantalla del DM', origen: 'base', buscar: 'parada parry fuerza destreza margen umbral', data: { k: 'corta' } }], D.enfrentada),
+    C('maniobrasCombate', 'Reglas', 'Maniobras de combate', 'maniobra', S => S.reg.maniobras.map(m => ({ id: m.id, nombre: m.nombre, sub: m.costo, origen: origenDe(m), buscar: [m.ingles, m.tirada, m.mods, m.efecto, m.fuente].join(' '), data: m })), D.maniobraCombate, [
+      { k: 'enf', et: 'Resolución', op: () => [{ v: '', t: 'Todas' }, { v: 'si', t: 'Usan tirada enfrentada' }, { v: 'no', t: 'No usan tirada enfrentada' }], ok: (it, v) => (v === 'si') === !!it.data.enfrentada }
+    ]),
     C('tablas', 'Reglas', 'Tablas', null, S => {
       const l = A.STATS.map(s => ({ id: 'car-' + s, nombre: `${nombresStat[s]} (${s})`, sub: 'Característica', origen: 'base', data: { clase: 'car', stat: s } }));
       l.push({ id: 'esp-mago', nombre: 'Espacios de conjuros del mago', sub: 'Magia', origen: 'base', data: { clase: 'esp', tabla: A.base.espaciosMago } });
@@ -187,7 +270,7 @@
   function catalogo(S, c) {
     const F = fil[c.id] || (fil[c.id] = { q: '', origen: '' }), q = norm(F.q.trim());
     const todos = c.items(S);
-    const lista = todos.filter(it => (!q || norm(it.nombre).includes(q)) && (!F.origen || it.origen === F.origen) && c.filtros.every(f => !F[f.k] || f.ok(it, F[f.k])));
+    const lista = todos.filter(it => (!q || norm(it.nombre + ' ' + (it.buscar || '')).includes(q)) && (!F.origen || it.origen === F.origen) && c.filtros.every(f => !F[f.k] || f.ok(it, F[f.k])));
     const idSel = sel[c.id], actual = lista.find(x => x.id === idSel) || null;
     const homebrew = todos.filter(x => x.origen === 'homebrew').length;
     const controles = h('div', { class: 'co-filtros' },
@@ -275,7 +358,7 @@
     const grupos = [];
     CATS.forEach(c => {
       if (c.especial) { if (norm('magia salvaje oleada surge variacion de nivel mago salvaje').includes(q) || 'magia salvaje'.includes(q)) grupos.push({ c, items: [{ id: '', nombre: 'Magia salvaje', sub: 'Tablas 1 y 2', origen: 'base' }], total: 1 }); return; }
-      const hit = c.items(S).filter(it => norm(it.nombre).includes(q));
+      const hit = c.items(S).filter(it => norm(it.nombre + ' ' + (it.buscar || '')).includes(q));
       if (hit.length) grupos.push({ c, items: hit.slice(0, 6), total: hit.length });
     });
     return grupos;

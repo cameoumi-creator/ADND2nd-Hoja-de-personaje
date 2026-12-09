@@ -136,8 +136,8 @@
           h('div', {}, h('small', { text: 'Ataques por round' }), h('strong', { class: 'cifra', text: a.atk })),
           h('div', {}, h('small', { text: 'Daño desarmado' }), h('strong', { class: 'cifra chica', text: a.dano })),
           h('div', {}, h('small', { text: 'Modificador de CA' }), h('strong', { class: 'cifra', text: sg(a.ac) })),
-          h('div', {}, h('small', { text: 'RT del arte' }), h('strong', { class: 'cifra', text: a.rt }))),
-        h('p', { class: 'meta', text: `Método: ${a.met || '—'} · Armas que usa: ${a.armas || '—'}. Su ataque desarmado está en la pestaña Armas (GAC0, daño, especialización y RT).` }),
+          h('div', {}, h('small', { text: 'TA del arte' }), h('strong', { class: 'cifra', text: a.rt }))),
+        h('p', { class: 'meta', text: `Método: ${a.met || '—'} · Armas que usa: ${a.armas || '—'}. Su ataque desarmado está en la pestaña Armas (GAC0, daño, especialización y TA).` }),
         h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla equipo' },
           h('thead', {}, h('tr', {}, ['Mov.', 'Maniobra', 'Efecto', ''].map(t => h('th', { scope: 'col', text: t })))), h('tbody', {}, filas))));
     };

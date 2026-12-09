@@ -357,7 +357,7 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
   igual('techno: arma exige daño base', R.techno.acc.guardar(pj, t.nivel, { tipo: 'Arma distancia', arma: { nombre: 'Ballesta', dm: '' } }) !== null, true);
   igual('techno: crea arma', R.techno.acc.guardar(pj, t.nivel, { tipo: 'Arma distancia', arma: { nombre: 'Ballesta', dm: '1d8', dg: '1d10', grupo: '', tam: 'M' } }), null);
   const it = pj.tecnicas.techno.taller[0];
-  igual('techno: resultado = base + capacidad + RT', it.resultado, '1d8 + ' + t.filas[1].valor + ' · RT +' + t.filas[3].valor.slice(1));
+  igual('techno: resultado = base + capacidad + TA', it.resultado, '1d8 + ' + t.filas[1].valor + ' · TA +' + t.filas[3].valor.slice(1));
   igual('techno: es un arma de verdad', [it.arma.techDado, it.arma.tipo, it.arma.grupo, it.arma.id.startsWith('tecno-')], [t.filas[1].valor, 'distancia', 'Techno', true]);
   // el arma entra al registro y el dado extra se suma al daño
   const hbT = A.hbVacio(); hbT.armas.push(it.arma); const regT = A.crearRegistro(hbT);
@@ -1057,7 +1057,8 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
   const dos = pj => { const d = A.reglas.resumen(pj, reg).armas.dos; return d && [d.baseA, d.baseB, d.pa, d.pb]; };
   igual('ladrón con dos ligeras: 0/2', dos(mk('ladron', 1250, ['navajas-daga', 'navajas-daga'])), [2, 4, 0, 2]);
   igual('ranger con larga y corta: 0/2', dos(mk('explorador', 2250, ['espadas-larga', 'navajas-daga'])), [4, 4, 0, 2]);
-  igual('monje con dos ligeras: solo la ambidestría', dos(mk('monje', 1000, ['navajas-daga', 'navajas-daga'])), [2, 4, 2, 2]);
+  igual('monje: su ambidestría es solo desarmada, no reduce con armas', dos(mk('monje', 1000, ['navajas-daga', 'navajas-daga'])), [2, 4, 2, 4]);
+  igual('monje que compra la ambidestría sí reduce', dos(mk('monje', 1000, ['navajas-daga', 'navajas-daga'], pj => { pj.pericias.ambidestria.comprada = true; })), [2, 4, 2, 2]);
   igual('guerrero con dos largas sin nada: 4/6', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'])), [4, 6, 4, 6]);
   igual('guerrero con ambidestría comprada: 4/4', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.pericias.ambidestria.comprada = true; })), [4, 6, 4, 4]);
   igual('guerrero con ambidestría y una casilla: 2/4', dos(mk('guerrero', 2000, ['espadas-larga', 'espadas-larga'], pj => { pj.pericias.ambidestria.comprada = true; pj.armas.estilos.two = 1; })), [4, 6, 2, 4]);
@@ -1095,6 +1096,7 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
     const x = A.reglas.resumen(pj, reg).armas.instancias[0]; return [x.partesDano.find(q => /FUE/.test(q.et)).v, x.dosManos];
   };
   igual('grande a dos manos sin casillas: FUE +1 (16) → +2', dm('espadas-claymore', '16'), [2, true]);
+  igual('mitad de FUE hacia arriba: FUE 19 (+7) → +11', dm('espadas-claymore', '19'), [11, true]);
   igual('grande a dos manos con FUE 18 (+2) → +3', dm('espadas-claymore', '18'), [3, true]);
   igual('versátil a una mano: solo FUE', dm('espadas-larga', '18'), [2, false]);
   igual('versátil a dos manos: FUE y la mitad', dm('espadas-larga', '18', 'twohand'), [3, true]);
@@ -1119,6 +1121,38 @@ igual('catálogo: lanza arrojadiza', reg.arma('armas-de-proyectiles-lanza').nomb
   igual('larga y rodela: 4/4', esc('escudos-rodela'), [4, 4]);
   igual('escudo: las casillas del estilo no quitan penalización', esc('escudos-escudo-medio', pj => { pj.armas.estilos.shield = 2; }), [4, 6]);
   igual('escudo: la ambidestría sí', esc('escudos-escudo-medio', pj => { pj.pericias.ambidestria.comprada = true; }), [4, 4]);
+}
+
+// estilos de pelea: todos traen su descripción para Consulta y para En mano
+igual('estilos con resumen', A.base.armas.ordenEstilos.every(k => !!A.base.armas.estilos[k].resumen), true);
+igual('maniobras del catálogo', A.base.artesMovs.length, 42);
+
+// ajuste manual de pericias (PA / PNA)
+{
+  const pj = A.nuevoPersonaje();
+  const b = A.reglas.resumen(pj, reg).pericias;
+  pj.pericias.ajuste = { pa: 2, pna: -1 };
+  const q = A.reglas.resumen(pj, reg).pericias;
+  igual('ajuste manual PA suma', q.totalPA, b.totalPA + 2);
+  igual('ajuste manual PNA resta', q.totalPNA, Math.max(0, b.totalPNA - 1));
+  igual('ajuste manual no toca las flexibles', q.flexPA, b.flexPA);
+  const n = A.normalizarPersonaje(JSON.parse(JSON.stringify(Object.assign(pj, { pericias: Object.assign({}, pj.pericias, { ajuste: { pa: 99, pna: 'x' } }) }))));
+  igual('ajuste manual normalizado', [n.pericias.ajuste.pa, n.pericias.ajuste.pna], [20, 0]);
+}
+// maniobras de combate (consulta)
+igual('maniobras de combate: 29', A.base.maniobras.length, 29);
+igual('maniobras: Carga cuesta todos los ataques', /todos los ataques/i.test(A.base.maniobras.find(m => m.id === 'carga').costo), true);
+igual('maniobras: enfrentadas marcadas', A.base.maniobras.filter(m => m.enfrentada).length, 9);
+// maniobras homebrew
+{
+  const paq = A.sanear.paquete({ maniobras: [{ nombre: 'Barrida', ingles: 'Sweep', costo: '1 ataque', efecto: 'Tira a varios.', enfrentada: 1 }, { nombre: '' }] });
+  igual('maniobra homebrew: se sanea y descarta vacías', [paq.maniobras.length, paq.maniobras[0].enfrentada, !!paq.maniobras[0].id], [1, true, true]);
+  const reg5 = A.crearRegistro(paq);
+  igual('maniobra homebrew: se une a las base', [reg5.maniobras.length, reg5.maniobras[reg5.maniobras.length - 1].origen], [30, 'homebrew']);
+  const hb0 = A.hbVacio(); const r = A.fusionarHb(hb0, paq);
+  igual('maniobra homebrew: se fusiona al importar', [hb0.maniobras.length, r.agregados], [1, 1]);
+  A.fusionarHb(hb0, paq);
+  igual('maniobra homebrew: sin duplicar', hb0.maniobras.length, 1);
 }
 
 console.log(`${ok} correctas, ${mal} fallidas`);

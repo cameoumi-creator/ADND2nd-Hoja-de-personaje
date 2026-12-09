@@ -21,7 +21,7 @@
       bonoXp: 0,
       pg: { modo: 'maximo', tiradas: {}, extra: [], actual: null, redondeo: 'arriba', fijosDivididos: false },
       bonos,
-      pericias: { noArmas: {}, flex: { pa: 0, pna: 0 }, ambidestria: { comprada: false, reserva: 'PA' }, armas: [], otras: [] },
+      pericias: { noArmas: {}, flex: { pa: 0, pna: 0 }, ajuste: { pa: 0, pna: 0 }, ambidestria: { comprada: false, reserva: 'PA' }, armas: [], otras: [] },
       idiomas: { aprendidos: [] },
       armadura: normalizarArmadura({}),
       tecnicas: normalizarTecnicas({}),
@@ -82,7 +82,7 @@
   const normalizarTechno = t => {
     t = t && typeof t === 'object' ? t : {};
     /* Versiones anteriores tenían un texto de "invento" por facultad: ahora el taller lo cubre, así que ese texto pasa a las notas. */
-    const inv = t.inventos && typeof t.inventos === 'object' ? t.inventos : {}, nombres = { dano: 'Daño melee', proy: 'Daño a distancia', area: 'Área', rt: 'Round trip', arm: 'Armadura', montura: 'Montura' };
+    const inv = t.inventos && typeof t.inventos === 'object' ? t.inventos : {}, nombres = { dano: 'Daño melee', proy: 'Daño a distancia', area: 'Área', rt: 'Tasa de ataques', arm: 'Armadura', montura: 'Montura' };
     const viejos = Object.keys(nombres).filter(k => String(inv[k] || '').trim()).map(k => `${nombres[k]}: ${String(inv[k]).trim()}`);
     const notas = [String(t.notas || '').trim()].concat(viejos.length && !String(t.notas || '').includes(viejos[0]) ? ['Inventos anteriores: ' + viejos.join(' · ')] : []).filter(Boolean).join('\n');
     const tipos = ['Arma melee', 'Arma distancia', 'Arma de área', 'Armadura', 'Montura', 'Munición', 'Dispositivo', 'Otro'], ids = new Set();
@@ -303,6 +303,7 @@
     o.pericias = Object.assign({}, base.pericias, o.pericias);
     o.pericias.flex = Object.assign({ pa: 0, pna: 0 }, o.pericias.flex);
     o.pericias.ambidestria = Object.assign({ comprada: false, reserva: 'PA' }, o.pericias.ambidestria);
+    o.pericias.ajuste = { pa: U.clamp(Math.round(U.num(o.pericias.ajuste && o.pericias.ajuste.pa)), -20, 20), pna: U.clamp(Math.round(U.num(o.pericias.ajuste && o.pericias.ajuste.pna)), -20, 20) };
     const na = {};
     Object.entries(o.pericias.noArmas && typeof o.pericias.noArmas === 'object' ? o.pericias.noArmas : {}).forEach(([id, x]) => {
       x = x && typeof x === 'object' ? x : {};

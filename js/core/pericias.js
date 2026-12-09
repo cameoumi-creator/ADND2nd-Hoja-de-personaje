@@ -1,5 +1,5 @@
 /* Pericias sin arma (PNA). Sin DOM. Se pagan de las PNA que da la clase (más las flexibles de INT).
-   - Costo inicial: el de la pericia, +1 si está fuera de las categorías de tus clases. Las concedidas (raza, kit, DJ…) cuestan 0.
+   - Costo inicial: el de la pericia, +1 si está fuera de las categorías de tus clases. Las concedidas (raza, kit, DM…) cuestan 0.
    - Cada mejora cuesta 1 PNA y suma 1 al objetivo, sin límite.
    - Objetivo = característica + modificador + mejoras: se tira d20 y debe salir igual o menos.
    - Una pericia de conocimiento (INT/SAB fuera de las Generales) no se puede probar sin entrenar; el resto, sin entrenar, lleva +4 al d20. */

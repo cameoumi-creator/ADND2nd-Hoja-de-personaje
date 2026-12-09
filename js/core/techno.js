@@ -1,6 +1,6 @@
 /* Techno. Sin DOM, pura y probable en Node.
    El Techno no "mejora" armas: las fabrica. La tabla por nivel marca lo que su taller puede hacer:
-   - Armas (melee y a distancia): parten de una arma existente y todo es editable; el dado de su tabla se suma al daño y su bono de RT se suma siempre al RT.
+   - Armas (melee y a distancia): parten de una arma existente y todo es editable; el dado de su tabla se suma al daño y su bono de TA se suma siempre a la TA.
    - Armas de área: un objeto con elemento (uno nuevo cada 3 niveles desde el 7), área por nivel, daño de la tabla y la salvación del elemento.
    - Armaduras: parten de una armadura existente; su bono (+1 a +6) se suma a la protección.
    - Monturas: con dados de golpe (3 en el primer nivel que se pueden hacer y uno más por nivel), HP, GAC0 y CA (10 menos el bono de armadura).
@@ -15,11 +15,11 @@
     { k: 'dano', nombre: 'Daño de armas melee', fuente: 'Mejora Techno melee', nota: 'Se suma al daño de cada arma melee que fabricas.' },
     { k: 'proy', nombre: 'Daño de armas a distancia', fuente: 'Mejora Techno distancia', nota: 'Se suma al daño de cada arma a distancia que fabricas.' },
     { k: 'area', nombre: 'Armas de área (máx.)', fuente: 'Daño máximo de área', nota: 'Daño del dispositivo; un elemento nuevo cada 3 niveles.' },
-    { k: 'rt', nombre: 'Bono al round trip', fuente: 'Bono Round Trip', nota: 'Se suma al RT de cada arma que fabricas (melee y a distancia).', mas: true },
+    { k: 'rt', nombre: 'Bono a la tasa de ataques', fuente: 'Bono Tasa de Ataques', nota: 'Se suma a la TA de cada arma que fabricas (melee y a distancia).', mas: true },
     { k: 'arm', nombre: 'Bono de armadura', fuente: 'Mejora de armadura', nota: 'Se suma a la protección de las armaduras que fabricas y baja la CA de tus monturas.', mas: true },
     { k: 'montura', nombre: 'Tipo de montura', fuente: 'Capacidad de montura', nota: 'Velocidad y modos de desplazamiento de tus monturas.' }
   ];
-  /* tipo de creación → facultad que fija su capacidad (el RT no es una creación: es parte de cada arma) */
+  /* tipo de creación → facultad que fija su capacidad (la TA no es una creación: es parte de cada arma) */
   TH.TIPOS = [['Arma melee', 'dano'], ['Arma distancia', 'proy'], ['Arma de área', 'area'], ['Armadura', 'arm'], ['Montura', 'montura'], ['Munición', null], ['Dispositivo', null], ['Otro', null]];
   const esArma = tipo => tipo === 'Arma melee' || tipo === 'Arma distancia';
   TH.esArma = esArma;
@@ -84,7 +84,7 @@
     a.id = 'tecno-arm-' + x.id; a.nombre = x.nombre; return A.sanear.armadura(a);
   };
   const resultadoDe = (it, tipo, cap) => {
-    if (esArma(tipo) && it.arma) return `${it.arma.dm} + ${cap.valor}${it.rtBono ? ' · RT +' + it.rtBono : ''}`;
+    if (esArma(tipo) && it.arma) return `${it.arma.dm} + ${cap.valor}${it.rtBono ? ' · TA +' + it.rtBono : ''}`;
     if (tipo === 'Armadura') return `Protección base + ${it.bono}`;
     if (tipo === 'Arma de área') return `${it.area.dano || cap.valor} · ${it.area.elemento || 'sin elemento'} · ${TH.textoArea(it.area.lado)}`;
     if (tipo === 'Montura' && it.montura) { const s = TH.statsMontura(it.montura); return `${s.dg} DG, ${s.hp} HP, GAC0 ${s.thac0}, CA ${s.ca}`; }

@@ -191,19 +191,20 @@
     if (fpa > flex) fpa = flex;
     if (fpa + fpna > flex) fpna = Math.max(0, flex - fpa);
     const idiomasUsados = pj.idiomas ? pj.idiomas.aprendidos.length : 0;
-    const gratis = items.find(x => x.clase.ambidestriaGratis);
+    const gratis = items.find(x => x.clase.ambidestriaGratis && !x.clase.ambidestriaDesarmado), gratisDes = items.find(x => x.clase.ambidestriaGratis && x.clase.ambidestriaDesarmado);   // la del monje vale solo para sus ataques desarmados
     const comprada = !gratis && !!pj.pericias.ambidestria.comprada;
     const reserva = pj.pericias.ambidestria.reserva === 'PNA' ? 'PNA' : 'PA';
     const artes = R.artes && reg ? R.artes.gasto(pj, reg) : { costo: 0, pa: 0, pna: 0 };
     const comprometidoPA = (comprada && reserva === 'PA' ? 1 : 0) + artes.pa, comprometidoPNA = (comprada && reserva === 'PNA' ? 1 : 0) + artes.pna;
     const gastoArmas = R.armas && reg ? R.armas.gasto(pj, reg, R.armas.contexto(pj, items, gob)) : 0;
     const gastadoPA = pj.pericias.armas.length + gastoArmas, gastadoPNA = pj.pericias.otras.reduce((a, o) => a + o.costo, 0) + (R.noArmas && reg ? R.noArmas.gasto(pj, reg, R.noArmas.categorias(items), R.kit.regalos(items, gob)) : 0);
-    const totalPA = pa + fpa, totalPNA = pna + fpna;
+    const ajPA = clamp(Math.round(num(pj.pericias.ajuste && pj.pericias.ajuste.pa)), -20, 20), ajPNA = clamp(Math.round(num(pj.pericias.ajuste && pj.pericias.ajuste.pna)), -20, 20);   // ajuste manual (objetos, DM, etc.)
+    const totalPA = Math.max(0, pa + fpa + ajPA), totalPNA = Math.max(0, pna + fpna + ajPNA);
     return {
-      pa, pna, fuentePA, fuentePNA, flex, flexPA: fpa, flexPNA: fpna, idiomasUsados, flexLibre: flex - fpa - fpna, idiomasLibres: flex - idiomasUsados,
+      pa, pna, fuentePA, fuentePNA, ajustePA: ajPA, ajustePNA: ajPNA, flex, flexPA: fpa, flexPNA: fpna, idiomasUsados, flexLibre: flex - fpa - fpna, idiomasLibres: flex - idiomasUsados,
       totalPA, totalPNA, gastoArmas, gastadoPA, gastadoPNA, comprometidoPA, comprometidoPNA, gastoArtes: artes,
       disponiblesPA: Math.max(0, totalPA - comprometidoPA - gastadoPA), disponiblesPNA: Math.max(0, totalPNA - comprometidoPNA - gastadoPNA),
-      ambidestria: gratis ? { activa: true, gratis: true, origen: gratis.clase.nombre } : { activa: comprada, gratis: false, reserva, origen: comprada ? `1 ${reserva}` : '—' }
+      ambidestria: gratis ? { activa: true, gratis: true, origen: gratis.clase.nombre } : comprada ? { activa: true, gratis: false, reserva, origen: `1 ${reserva}` } : gratisDes ? { activa: true, gratis: true, soloDesarmado: true, origen: gratisDes.clase.nombre + ' (solo desarmado)' } : { activa: false, gratis: false, reserva, origen: '—' }
     };
   };
 

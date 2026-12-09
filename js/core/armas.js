@@ -1,5 +1,5 @@
 /* Reglas de armas (puras, sin DOM): competencias, especialización, estilos de combate,
-   y por cada arma física su GAC0, daño, crítico y RT, mostrando de dónde sale cada número.
+   y por cada arma física su GAC0, daño, crítico y TA, mostrando de dónde sale cada número.
    Se carga después de reglas.js y cuelga de A.reglas.armas. */
 (function (A) {
   'use strict';
@@ -110,7 +110,7 @@
   };
   const claveCombo = (a, b) => [a, b].sort().join('|');
 
-  /* ------------------------------------------------------------------ dados y RT */
+  /* ------------------------------------------------------------------ dados y TA */
   const DADOS = [4, 6, 8, 10, 12, 20];
   const subirDado = (expr, pasos) => {
     pasos = Math.max(0, num(pasos));
@@ -135,7 +135,7 @@
     };
     return mult ? { mult, p: uno(dm), g: uno(dg) } : null;
   };
-  /* RT como pasos: 0/0, 1/0, 1/1, 2/1, 2/2 ... */
+  /* TA como pasos: 0/0, 1/0, 1/1, 2/1, 2/2 ... */
   const aPasos = etiqueta => {
     const m = String(etiqueta || '1/1').match(/(\d+)\s*[\/\-]\s*(\d+)/);
     const a = m ? +m[1] : 1, b = m ? +m[2] : 1;
@@ -172,7 +172,7 @@
   const partesReduccion = (pj, ctx, reaccion, amb, conEstilo) => {
     const react = Math.max(0, num(reaccion)), nivel = lvE(pj, 'two', ctx), bono = clamp(num(pj.armas.bonoDM), 0, 20);
     const partes = [
-      { et: amb.gratis ? `Ambidestría (gratis de ${amb.origen})` : 'Ambidestría', v: amb.activa ? 2 : 0 },
+      { et: amb.gratis ? `Ambidestría (gratis de ${amb.origen})` : 'Ambidestría', v: amb.activa && !amb.soloDesarmado ? 2 : 0 },
       { et: 'Ambidestría extra de la clase', v: 2 * ctx.dosGratis.ambi },
       { et: 'Ajuste de reacción de DES', v: react },
       { et: `Estilo dos armas (${nivel} casilla${nivel === 1 ? '' : 's'})`, v: conEstilo ? 2 * nivel : 0 },
@@ -244,7 +244,7 @@
       const base = penalizacionBase(datosDe(buena), datosDe(mala));
       if (base) {
         const red = partesReduccion(pj, ctx, reaccion, amb, true), r = A_.repartirReduccion(base[0], base[1], red.total), nivel = red.nivel;
-        dos = { buena, mala, baseA: base[0], baseB: base[1], pa: r.pa, pb: r.pb, reduccion: red.total, partes: red.partes, react: red.react, amb: amb.activa ? 2 : 0, bonoDM: red.bono, nivel,
+        dos = { buena, mala, baseA: base[0], baseB: base[1], pa: r.pa, pb: r.pb, reduccion: red.total, partes: red.partes, react: red.react, amb: amb.activa && !amb.soloDesarmado ? 2 : 0, bonoDM: red.bono, nivel,
           golpeDoble: nivel >= 3 && r.pa === 0 && r.pb === 0, rondasIndep: nivel >= 4 };
       }
     }
@@ -294,7 +294,7 @@
       let atrib = 0, etAtrib = '';
       if (modo !== 'Distancia') {
         if (conDes) { atrib = -defDes; etAtrib = 'DES (sutileza)'; }
-        else if (dosManos) { atrib = danoFue + Math.max(1, Math.floor(danoFue / 2)); etAtrib = 'FUE + la mitad (a dos manos, mín. +1)'; }   // ventaja básica de empuñar a dos manos: no depende de las casillas del estilo
+        else if (dosManos) { atrib = danoFue + Math.max(1, Math.ceil(danoFue / 2)); etAtrib = 'FUE + la mitad, hacia arriba (a dos manos, mín. +1)'; }   // ventaja básica de empuñar a dos manos: no depende de las casillas del estilo
         else { atrib = danoFue; etAtrib = 'FUE'; }
       }
       const espDano = modo === 'Cuerpo' ? (sp >= 2 ? 3 : sp >= 1 ? 2 : 0) : 0;
@@ -304,12 +304,12 @@
       const extraTec = a && a.techDado ? ` + ${a.techDado}` : '';   // dado extra de un arma fabricada por un Techno
       const dano = a ? { p: formatoDano(a.dm, plano, pasosDado) + extraTec, g: formatoDano(a.dg, plano, pasosDado) + extraTec } : { p: '—', g: '—' };
 
-      /* El RT base es el mejor entre el de la tabla del arma y el de la clase; lo demás se suma encima. */
+      /* La TA base es el mejor entre el de la tabla del arma y el de la clase; lo demás se suma encima. */
       const pasosClase = aPasos(ctx.rt.etiqueta), pasosArma = a ? num(a.rt) : 0, pasosBase = Math.max(pasosClase, pasosArma);
       const origenRt = pasosArma >= pasosClase ? `Arma ${a ? a.nombre : ''}`.trim() : `Clase ${ctx.rt.origen}`;
       const rtArte = a ? num(a.extraRt) : 0, rtTech = a ? num(a.techRt) : 0;
       const rtDelta = (sp >= 1 ? 1 : 0) + (sp >= 4 ? 1 : 0) + i.rtMagico + eff.rt + rtArte + rtTech + bk.rt;
-      const partesRt = [{ et: `Base (${origenRt})`, v: aEtiqueta(pasosBase), base: true }, { et: 'Ataques extra del arte', v: rtArte }, { et: 'Bono RT del Techno', v: rtTech }, { et: 'Especialización', v: (sp >= 1 ? 1 : 0) + (sp >= 4 ? 1 : 0) }, { et: 'Mágico', v: i.rtMagico }, { et: 'Estilo', v: eff.rt }, ...bk.partes.filter(q => q.stat === 'rt').map(q => ({ et: q.et, v: q.v }))].filter(p => p.base || p.v);
+      const partesRt = [{ et: `Base (${origenRt})`, v: aEtiqueta(pasosBase), base: true }, { et: 'Ataques extra del arte', v: rtArte }, { et: 'Bono TA del Techno', v: rtTech }, { et: 'Especialización', v: (sp >= 1 ? 1 : 0) + (sp >= 4 ? 1 : 0) }, { et: 'Mágico', v: i.rtMagico }, { et: 'Estilo', v: eff.rt }, ...bk.partes.filter(q => q.stat === 'rt').map(q => ({ et: q.et, v: q.v }))].filter(p => p.base || p.v);
       const critico = !a ? '—' : sp >= 3 ? (a.adv || a.crit || '—') : (a.crit || '—');
       const criticoDano = a ? danoCritico(critico, a.dm, a.dg, plano, pasosDado, extraTec) : null;
 
@@ -320,7 +320,7 @@
       };
     });
 
-    /* Escudo equipado: es un arma más (hace daño y tiene su propio RT); el estilo arma-escudo solo aporta CA, salvaciones, bloqueos y maniobras. */
+    /* Escudo equipado: es un arma más (hace daño y tiene su propia TA); el estilo arma-escudo solo aporta CA, salvaciones, bloqueos y maniobras. */
     const par = pj.armas.pares.escudo, instEsc = usaEsc ? porId(par.escudo) : null, datosEsc = instEsc ? datosDe(instEsc) : null;
     let escudo = null;
     if (instEsc && datosEsc && datosEsc.escudo) {

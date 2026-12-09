@@ -55,7 +55,7 @@
     const todas = reg.pericias.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const conceder = h('div', { class: 'fila-edit' },
       ui.select([{ v: '', t: 'Elige una pericia…' }].concat(todas.map(p => ({ v: p.id, t: p.nombre }))), filtro.conceder, v => { filtro.conceder = v; }, { 'data-foco': 'pn-conc', 'aria-label': 'Pericia a conceder' }),
-      ui.texto(filtro.fuente, v => { filtro.fuente = v; }, { placeholder: 'Fuente: raza, kit, DJ…', 'data-foco': 'pn-conc-f', 'aria-label': 'Fuente de la pericia concedida' }),
+      ui.texto(filtro.fuente, v => { filtro.fuente = v; }, { placeholder: 'Fuente: raza, kit, DM…', 'data-foco': 'pn-conc-f', 'aria-label': 'Fuente de la pericia concedida' }),
       ui.boton('Conceder', () => { const id = filtro.conceder, f = filtro.fuente; if (!id) return; filtro.conceder = ''; filtro.fuente = ''; hacer(S, pj => N().acc.conceder(pj, reg, id, f)); }, 'primario', { 'data-foco': 'pn-conc-ok' }));
     const det = h('details', { class: 'desplegable' }, h('summary', { text: 'Pericias concedidas o bonificadas' }),
       h('p', { class: 'ayuda', text: 'Las que da tu raza, kit u otra fuente. La adquisición inicial cuesta 0 PNA; las mejoras siguen costando 1.' }), conceder);

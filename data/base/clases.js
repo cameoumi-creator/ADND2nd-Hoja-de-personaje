@@ -93,7 +93,8 @@ ADND.base.clases = [
     pgDespues: 2,
     pericias: { pa0: 2, pna0: 4, paCada: 3, pnaCada: 3 },
     poderes: [{"nombre": "Artes marciales", "nivel": 1, "texto": "Sus artes se compran y se gestionan en la pestaña Técnicas."}],
-    ambidestriaGratis: true
+    ambidestriaGratis: true,
+    ambidestriaDesarmado: true
   },
   {
     id: "sacerdote",

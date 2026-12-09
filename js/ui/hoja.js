@@ -93,7 +93,7 @@
     const efectos = r.efectos.filter(e => !A.STATS.includes(e.objetivo) || e.origen === 'Manual');
     const armas = r.armas ? r.armas.instancias : [];
     const tablaArmas = armas.length ? h('table', { class: 'h-tabla' },
-      h('thead', {}, h('tr', {}, ['Arma', 'GAC0', 'Entrada', 'Daño P/M', 'Daño G', 'RT', 'Crítico', 'Estilo'].map(t => h('th', { text: t })))),
+      h('thead', {}, h('tr', {}, ['Arma', 'GAC0', 'Entrada', 'Daño P/M', 'Daño G', 'TA', 'Crítico', 'Estilo'].map(t => h('th', { text: t })))),
       h('tbody', {}, armas.map(x => h('tr', {}, h('td', { text: (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?') }), h('td', { class: 'g', text: x.gac0 }), h('td', { text: U.signo(x.partesDano.reduce((a, q) => a + q.v, 0)) }), h('td', { text: x.dano.p }), h('td', { text: x.dano.g }), h('td', { text: x.rt }), h('td', { text: x.critico }),
         h('td', { text: (x.opciones.find(o => o[0] === x.estilo) || [0, ''])[1] === 'Ninguno' ? '' : (x.opciones.find(o => o[0] === x.estilo) || [0, ''])[1] }))))) : null;
     const idiomasTxt = [...r.idiomas.nativos.map(x => x.nombre + ' (nativo)'), ...r.idiomas.aprendidos.map(x => x.nombre)].join(', ');
@@ -124,7 +124,7 @@
         r.techno.notas ? h('p', { class: 'p', text: r.techno.notas }) : null,
         r.techno.taller.map(x => h('p', { class: 'p' }, h('strong', { text: x.nombre + ': ' }), `${x.tipo}, nivel ${x.nivel || '—'}${x.dueno ? ', para ' + x.dueno : ''} · ${A.reglas.techno.linea(x) || x.resultado}${x.desc ? ' · ' + x.desc : ''}`))) : null,
       r.artes.artes.length ? h('div', {}, h('h2', { text: 'Artes marciales' }), r.artes.artes.map(a => a.faltante ? null : h('p', { class: 'p' }, h('strong', { text: a.nombre + ': ' }),
-        `${a.atk} ataque(s)/round · daño ${a.dano} · CA ${U.signo(a.ac)} · RT ${a.rt}${a.movs.some(m => m.adquirido) ? ' · ' + a.movs.filter(m => m.adquirido).map(m => `${m.nombre} (${m.k})`).join(', ') : ''}`)),
+        `${a.atk} ataque(s)/round · daño ${a.dano} · CA ${U.signo(a.ac)} · TA ${a.rt}${a.movs.some(m => m.adquirido) ? ' · ' + a.movs.filter(m => m.adquirido).map(m => `${m.nombre} (${m.k})`).join(', ') : ''}`)),
         r.ca.artes.arte ? h('p', { class: 'p', text: `CA marcial ${U.signo(r.ca.artes.arte.valor)} (${r.ca.artes.arte.nombre}): ${r.ca.artes.arteActiva ? 'activa' : 'inactiva, ' + r.ca.artes.motivo}.` }) : null) : null,
       r.conjuros.mago.activo && r.conjuros.mago.nivel > 0 ? h('div', {}, h('h2', { text: 'Magia (mago)' }),
         h('p', { class: 'p', text: [`Nivel ${r.conjuros.mago.nivel || '—'}`, r.conjuros.mago.especialidad ? `${r.conjuros.mago.especialidad.nombreEspecialista} (${r.conjuros.mago.especialidad.nombre})` : 'generalista', r.conjuros.mago.modo === 'puntos' ? `puntos de conjuro ${r.conjuros.mago.puntos.restan}/${r.conjuros.mago.puntos.total}` : `espacios ${r.conjuros.mago.espacios.map((v, i) => v + r.conjuros.mago.extra[i]).join('/')}`].join(' · ') }),
@@ -190,7 +190,7 @@
       h('td', { class: 'p', text: c.fila ? Object.entries(c.fila).map(([k, v]) => `${k} ${A.reglas.formatoFila(v)}`).join(' · ') : '' })); })));
     const salv = h('table', { class: 'h-tabla' }, h('tbody', {}, r.salvaciones.map(s => h('tr', {}, h('th', { text: `${s.id} · ${A.SAVE_NOMBRES[s.id]}` }), h('td', { class: 'g', text: s.valor })))));
     const armas = r.armas ? r.armas.instancias : [];
-    const tabla = h('table', { class: 'h-tabla' }, h('thead', {}, h('tr', {}, ['Arma', 'GAC0', 'Entrada', 'Daño P/M', 'Daño G', 'RT', 'Crítico'].map(t => h('th', { text: t })))),
+    const tabla = h('table', { class: 'h-tabla' }, h('thead', {}, h('tr', {}, ['Arma', 'GAC0', 'Entrada', 'Daño P/M', 'Daño G', 'TA', 'Crítico'].map(t => h('th', { text: t })))),
       h('tbody', {}, armas.map(x => h('tr', {}, h('td', { text: (x.inst.nombre ? x.inst.nombre + ' — ' : '') + (x.arma ? x.arma.nombre : '?') }), h('td', { class: 'g', text: x.gac0 }), h('td', { text: U.signo(x.partesDano.reduce((a, q) => a + q.v, 0)) }),
         h('td', { text: x.dano.p }), h('td', { text: x.dano.g }), h('td', { text: x.rt }), h('td', { text: x.critico })))));
     const pericias = r.noArmas.lista.filter(x => x.p).map(x => `${x.p.nombre}${x.objetivo === null ? '' : ' ' + x.objetivo}`).join(' · ');
